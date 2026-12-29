@@ -19,7 +19,7 @@
     <p>Hop on a cycle and explore the campus. Find your way, meet students and discover every named building.</p>
     <div class="row"><span>Cycle colour</span><div id="colors"></div></div>
     <button id="go" class="primary" disabled>Loading campus…</button>
-    <p class="keys"><b>W A S D</b> ride · <b>Shift</b> sprint · <b>Space</b> brake · <b>B</b> bell · <b>E</b> chat · <b>M</b> map · <b>C</b> camera · <b>Esc</b> pause</p>
+    <p class="keys"><b>W A S D</b> ride · <b>Shift</b> sprint · <b>Space</b> brake · <b>B</b> bell · <b>E</b> chat · <b>M</b> map · <b>C</b> camera · <b>N</b> music · <b>Esc</b> pause</p>
     <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Building heights, facades, trees and people are illustrative.</p>
   </div>
 </div>
@@ -29,7 +29,12 @@
   <div class="panel hidden" id="nav"><i id="arrow">↑</i><div><strong id="turn"></strong><span id="eta"></span></div><button id="endRoute" aria-label="End route">✕</button></div>
   <div id="mini"><canvas id="map" width="360" height="360" aria-label="Open campus map"></canvas></div>
   <div id="buttons">
-    <button id="searchBtn" title="Destinations">🔍</button><button id="camBtn" title="Camera">🎥</button><button id="bellBtn" title="Bell">🔔</button><button id="pauseBtn" title="Pause">⏸</button>
+    <button id="searchBtn" title="Destinations">🔍</button><button id="camBtn" title="Camera">🎥</button><button id="bellBtn" title="Bell">🔔</button><button id="musicBtn" title="Music">🎵</button><button id="pauseBtn" title="Pause">⏸</button>
+  </div>
+  <div id="radio" class="panel hidden"><strong>Gujarati music</strong><span id="song">Choose what to play</span>
+    <div id="yt"></div>
+    <div class="row"><button id="prevSong" aria-label="Previous song">⏮</button><button id="ytBtn">▶ Songs</button><button id="nextSong" aria-label="Next song">⏭</button></div>
+    <button id="beatBtn">🥁 Garba beat</button><button id="stopMusic">Stop music</button>
   </div>
   <div id="dial"><strong id="speed">0</strong><small>km/h</small><span id="trip">0 m · 00:00</span></div>
   <button id="chat" class="panel hidden">💬 Say hi <kbd>E</kbd></button>

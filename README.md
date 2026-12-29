@@ -9,6 +9,8 @@ An independent, browser-based 3D cycling explorer for the SVNIT Surat campus. No
 - Destination search, tap-on-map routing (A*), turn prompts, distance and ETA
 - Rotating minimap, discoverable places, day/evening, high/low graphics
 - Keyboard and touch controls
+- First-person handlebar view (C switches camera)
+- Music: an original garba beat, plus official Gujarati uploads through YouTube's embedded player
 
 ## Run
     python3 -m http.server 5173

@@ -40,3 +40,18 @@ h1{font-size:54px;line-height:1;letter-spacing:-.02em}h1 span{color:#7ee2a8}
 }
 @media (max-height:460px){#mini{width:104px;height:104px;top:8px;right:8px}#buttons{top:8px;right:120px;flex-direction:row;gap:6px}#buttons button{width:40px;height:40px}#nav{top:auto;bottom:8px}#dial{width:80px;height:80px;bottom:108px}#chat{bottom:80px}#toast{bottom:130px}}
 #nav:not(.hidden)~#mini{}@media (max-width:700px){body:has(#nav:not(.hidden)) #where{display:none}body:has(#nav:not(.hidden)) #nav{top:10px;width:calc(100vw - 138px)}}
+
+/* Quiet first-person HUD */
+#where{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:2px 4px;font-family:Georgia,'Times New Roman',serif;text-shadow:0 1px 4px #000c}
+#where small{display:none}#where strong::before{content:'near ';font-weight:400}#where strong{font-size:18px;margin:0}#where span{color:#fff}
+#dial{left:16px;right:auto;bottom:22px;width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;display:block;font-family:Georgia,serif;text-shadow:0 1px 4px #000c}
+#dial strong{font-size:34px}#dial small{color:#fff;margin-left:4px}#dial span{display:block;font-size:12px;color:#fff;margin:0}
+#mini{width:140px;height:140px}#buttons{top:168px;gap:7px}#buttons button{width:40px;height:40px;font-size:16px;opacity:.85}
+#radio{position:fixed;right:68px;top:168px;width:232px;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:calc(100dvh - 180px);overflow:auto}
+#radio button{padding:9px}#radio .row button:nth-child(2){flex:1;margin:0 6px}#song{color:#bdd3cb;font-size:12px}
+#radio iframe{width:206px;height:200px;border:0;border-radius:10px;flex:none}#yt:empty{display:none}
+@media (pointer:coarse){#dial{left:14px;right:auto;bottom:170px;width:auto;height:auto}#dial strong{font-size:26px}}
+@media (max-width:700px){#mini{width:104px;height:104px}#buttons{top:122px}#buttons button{width:38px;height:38px}#radio{right:56px;top:122px}}
+@media (max-height:460px){#mini{width:96px;height:96px}#buttons{top:8px;right:112px}#radio{right:8px;top:110px}#dial{bottom:168px}}
+/* A minimised YouTube player is not allowed, so closing the panel also stops the video. */
+#chat{bottom:34%}#toast{bottom:44%}

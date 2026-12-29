@@ -69,10 +69,11 @@ export function addBuildings(scene, data, Soup, flat) {
     for (const p of [a, b]) s.quad(P(p, inner, y), P(p, outer, y), P(p, outer, y + h), P(p, inner, y + h));
   }
   function block(color, x, z, w, h, d, y) { slab(color, [x - w / 2, z], [x + w / 2, z], [0, 1], y, h, -d / 2, d / 2); }
-  function board(text, x, y, z, angle, width) {
+  function board(text, x, y, z, angle, width, hostel) {
     const c = document.createElement('canvas'); c.width = 768; c.height = 96;
-    const g = c.getContext('2d'); g.fillStyle = '#14333a'; g.fillRect(0, 0, 768, 96); g.fillStyle = '#fff';
-    g.font = '700 42px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text.toUpperCase(), 384, 50, 730);
+    const g = c.getContext('2d'); g.fillStyle = hostel ? '#b3202a' : '#14333a'; g.fillRect(0, 0, 768, 96); g.fillStyle = '#fff';
+    g.font = '700 42px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; if (hostel) { g.font = '600 30px system-ui,sans-serif'; g.fillText('છાત્રાલય · એસ.વી.એન.આઈ.ટી. સુરત', 384, 26, 730); g.font = '700 38px system-ui,sans-serif'; g.fillText(text.toUpperCase(), 384, 69, 730); }
+    else g.fillText(text.toUpperCase(), 384, 50, 730);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(width, width / 8), new THREE.MeshBasicMaterial({ map: t }));
     m.position.set(x, y, z); m.rotation.y = angle; scene.add(m);
@@ -147,7 +148,7 @@ export function addBuildings(scene, data, Soup, flat) {
       slab(kind === 'brick' ? '#e6dcc8' : '#a5503c', at(-w / 2), at(w / 2), n, top, .5, 0, deep);
       for (let i = 0, k = kind === 'admin' ? 5 : 2; i < k; i++) { const t = -w / 2 + .3 + i * (w - .6) / (k - 1); slab('#f2ecdd', at(t - .25), at(t + .25), n, 0, top, deep - .7, deep - .2); }
       const bw = Math.min(len - .5, 11);
-      board(name, m[0] + n[0] * (deep + .05), top + .5 + bw / 16, m[1] + n[1] * (deep + .05), Math.atan2(n[0], n[1]), bw);
+      board(name, m[0] + n[0] * (deep + .05), top + .5 + bw / 16, m[1] + n[1] * (deep + .05), Math.atan2(n[0], n[1]), bw, kind === 'hostel');
     }
     buildings.push({ name, p, cx, cz, H, hostel: kind === 'hostel' });
   }

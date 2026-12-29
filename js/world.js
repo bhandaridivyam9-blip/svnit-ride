@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
 import { addBuildings } from './buildings.js';
+import { addScenery } from './scenery.js';
 
 export const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const pick = a => a[rand() * a.length | 0];
@@ -68,16 +69,16 @@ export function buildWorld(scene, data, lite = false) {
   const lampGlow = new THREE.MeshBasicMaterial({ color: 0xbfc4c6 });
 
   // Ground
-  const grassTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6f8f4c'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ['#7d9c55', '#628343', '#85a05c', '#8a8d58']); });
+  const grassTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#74a03f'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ['#86b34a', '#659035', '#93ba55', '#9a9a52']); });
   grassTex.repeat.set(260, 260);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), std({ map: grassTex }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.06; ground.receiveShadow = true; scene.add(ground);
 
   // Roads: pale kerb band, asphalt on top, dashed centre line on wider roads.
-  const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#4a4d50'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, ['#55585b', '#404346', '#5e6062']); });
+  const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#777a7d'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, ['#83868a', '#6d7073', '#8c8e90']); });
   const kerb = new Soup(), road = new Soup(), dash = new Soup();
   for (const r of data.roads) {
-    ribbon(kerb, r.p, r.w + 1.6, .01); ribbon(road, r.p, r.w, .035);
+    ribbon(kerb, r.p, r.w + .7, .01); ribbon(road, r.p, r.w, .035);
     if (r.w >= 7) for (let i = 0; i < r.p.length - 1; i++) {
       const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
       for (let t = 3; t < len - 4; t += 7) {
@@ -86,7 +87,7 @@ export function buildWorld(scene, data, lite = false) {
       }
     }
   }
-  scene.add(kerb.mesh(std({ color: 0xbdb5a3 })), road.mesh(std({ map: asphalt })), dash.mesh(std({ color: 0xe9e4cf })));
+  scene.add(kerb.mesh(std({ color: 0xc9c3b4 })), road.mesh(std({ map: asphalt })), dash.mesh(std({ color: 0xe9e4cf })));
 
   // Mapped grounds and gardens
   const soups = { pitch: new Soup(), green: new Soup(), water: new Soup() };
@@ -123,56 +124,7 @@ export function buildWorld(scene, data, lite = false) {
     const head = new THREE.Mesh(new THREE.SphereGeometry(.38, 12, 10), bronze); head.position.y = 6.25; g.add(head);
   }
 
-  // Trees and street lamps, instanced. Placement is decorative, not surveyed.
-  const blocked = (x, z, m) => data.roads.some(r => r.p.some((p, i) => i && segDist(x, z, r.p[i - 1], p).d < r.w / 2 + m))
-    || buildings.some(b => Math.abs(x - b.cx) < 90 && Math.abs(z - b.cz) < 90 && (inPoly(x, z, b.p) || b.p.some((p, i) => segDist(x, z, p, b.p[(i + 1) % b.p.length]).d < m + 1)))
-    || data.areas.some(a => a.k === 'pitch' && inPoly(x, z, a.p));
-  const trees = [], lamps = [];
-  for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) {
-    const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
-    for (let t = 6; t < len; t += 11) {
-      const side = rand() < .5 ? 1 : -1, off = r.w / 2 + 4.2 + rand() * 3;
-      const x = a[0] + ux * t - uz * off * side, z = a[1] + uz * t + ux * off * side;
-      if (!blocked(x, z, 1.4)) trees.push([x, z]);
-      if (t % 33 < 11) { const o = r.w / 2 + 1.2; const lx = a[0] + ux * t + uz * o * side, lz = a[1] + uz * t - ux * o * side; if (!blocked(lx, lz, .4)) lamps.push([lx, lz]); }
-    }
-  }
-  const xs = data.boundary.map(p => p[0]), zs = data.boundary.map(p => p[1]);
-  for (let i = 0, n = 0; i < 6000 && n < 650; i++) {
-    const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs));
-    if (inPoly(x, z, data.boundary) && !blocked(x, z, 2.5)) { trees.push([x, z]); n++; }
-  }
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), C = new THREE.Color();
-  const inst = (geo, mat, list, y, scales, tint) => {
-    const cells = new Map();
-    list.forEach((p, i) => { const k = Math.floor(p[0] / 200) + ',' + Math.floor(p[1] / 200); (cells.get(k) || cells.set(k, []).get(k)).push(i); });
-    for (const ids of cells.values()) {
-      const m = new THREE.InstancedMesh(geo, mat, ids.length); m.castShadow = true;
-      ids.forEach((i, j) => { const [x, z] = list[i], s = scales[i]; M.compose(new THREE.Vector3(x, y * s, z), Q, new THREE.Vector3(s, s, s)); m.setMatrixAt(j, M); if (tint) m.setColorAt(j, C.set(pick(tint))); });
-      m.computeBoundingSphere(); scene.add(m);
-    }
-  };
-  const sc = trees.map(() => .75 + rand() * .65);
-  inst(new THREE.CylinderGeometry(.18, .32, 3.2, 6), std({ color: 0x6e5138 }), trees, 1.6, sc);
-  const leaves = std({ color: 0xffffff, flatShading: true });
-  inst(new THREE.IcosahedronGeometry(2.1, lite ? 0 : 1), leaves, trees, 4.2, sc, ['#3f6b34', '#4c7c3a', '#355f33', '#5c8a3e']);
-  inst(new THREE.IcosahedronGeometry(1.35, lite ? 0 : 1), leaves, trees.map(([x, z]) => [x + .8, z - .5]), 5.6, sc, ['#4c7c3a', '#679447']);
-  const ones = lamps.map(() => 1);
-  inst(new THREE.CylinderGeometry(.07, .1, 5, 6), std({ color: 0x3c4446 }), lamps, 2.5, ones);
-  inst(new THREE.SphereGeometry(.26, 8, 6), lampGlow, lamps, 5.1, ones);
-
-  // Boundary wall with openings wherever a road or gate crosses it.
-  const wall = new Soup(), bd = data.boundary;
-  for (let i = 0; i < bd.length; i++) {
-    const a = bd[i], b = bd[(i + 1) % bd.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(len / 3);
-    for (let k = 0; k < n; k++) {
-      const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], q = [a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n];
-      const x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
-      if (GATES.some(g => Math.hypot(x - g.p[0], z - g.p[1]) < 10) || data.roads.some(r => r.p.some((v, j) => j && segDist(x, z, r.p[j - 1], v).d < r.w / 2 + 2))) continue;
-      wall.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 2.2, q[1]], [p[0], 2.2, p[1]]);
-    }
-  }
-  scene.add(wall.mesh(std({ color: 0xc88f6e })));
+  addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow, gates: GATES });
 
   // Collision grid of building edges.
   const grid = new Map(), CELL = 20;
