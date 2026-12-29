@@ -27,11 +27,11 @@ sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalB
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, far: 250 });
 scene.add(hemi, sun, sun.target);
 
-const world = buildWorld(scene, data);
+const world = buildWorld(scene, data, touch);
 const graph = buildGraph(data);
 const people = new People(scene, graph, touch ? 70 : 110, touch ? 10 : 18);
 
-let evening = false, high = !touch;
+let evening = false, high = !touch, ratio = 1.25;
 function applyLight() {
   const L = evening
     ? { top: 0x2b3566, low: 0xf2a26b, sun: 0xff9a55, si: 1.6, hs: 0x8f94c8, hg: 0x4a3c30, hi: 1.0, lamp: 0xffd68a }
@@ -42,7 +42,7 @@ function applyLight() {
   $('light').textContent = 'Time of day: ' + (evening ? 'Evening' : 'Day');
 }
 function applyQuality() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 2 : 1.25)); renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 2 : ratio)); renderer.setSize(innerWidth, innerHeight);
   renderer.shadowMap.enabled = high; sun.castShadow = high;
   scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
   $('quality').textContent = 'Graphics: ' + (high ? 'High' : 'Low');
@@ -166,7 +166,7 @@ function updateRoute(dt) {
   const turning = info.turn !== 'arrive';
   $('arrow').textContent = info.turn === 'left' ? '↰' : info.turn === 'right' ? '↱' : '↑';
   $('turn').textContent = turning ? `Turn ${info.turn} in ${Math.round(info.turnIn)} m` : `Continue to ${dest.n}`;
-  const secs = info.remaining / Math.max(4.5, Math.abs(state.v));
+  const secs = info.remaining / Math.max(8, Math.abs(state.v));
   $('eta').textContent = `${dest.n} · ${Math.round(info.remaining)} m · ${secs < 60 ? '<1' : Math.ceil(secs / 60)} min`;
 }
 
@@ -249,16 +249,18 @@ let bumpCooldown = 0;
 function ride(dt) {
   const pedal = keys.has('w') ? 1 : Math.max(0, -stick.y), back = keys.has('s') || stick.y > .6, brake = keys.has(' ');
   const turn = (keys.has('a') ? 1 : 0) - (keys.has('d') ? 1 : 0) - stick.x;
-  const top = keys.has('shift') ? 9.5 : 6.2;
+  const sprint = keys.has('shift'), top = sprint ? 16 : 11; // m/s: about 40 and 58 km/h, game speed
   let v = state.v;
-  if (pedal > .1 && !brake) v += (v < top * Math.min(1, pedal + .2) ? (keys.has('shift') ? 3 : 2.2) * (1 - Math.max(0, v) / (top * 1.25)) : -1.2) * dt;
-  const drag_ = (.18 + .012 * v * v) * dt;
-  v = Math.abs(v) <= drag_ ? 0 : v - Math.sign(v) * drag_;
-  if (brake) v = Math.sign(v) * Math.max(0, Math.abs(v) - 8 * dt);
-  if (back) v = v > .15 ? Math.max(0, v - 5 * dt) : Math.max(-1.2, v - 1.5 * dt); // brake, then walk the cycle back
+  if (pedal > .1 && !brake && v < top) v = Math.min(top, v + (sprint ? 7 : 5.5) * (1 - .55 * Math.max(0, v) / top) * Math.min(1, pedal + .2) * dt);
+  else {
+    const slowing = (.25 + .008 * v * v) * dt;
+    v = Math.abs(v) <= slowing ? 0 : v - Math.sign(v) * slowing;
+  }
+  if (brake) v = Math.sign(v) * Math.max(0, Math.abs(v) - 12 * dt);
+  if (back) v = v > .15 ? Math.max(0, v - 9 * dt) : Math.max(-1.2, v - 1.5 * dt); // brake, then walk the cycle back
   state.v = v;
   // Steering: less lock at higher speed, eased for a natural feel.
-  const lock = .62 / (1 + Math.abs(v) * .22);
+  const lock = .62 / (1 + Math.abs(v) * .18);
   state.steer += (THREE.MathUtils.clamp(turn, -1, 1) * lock - state.steer) * Math.min(1, dt * 7);
   const yawRate = v * Math.tan(state.steer) / 1.05;
   state.h += yawRate * dt;
@@ -270,7 +272,7 @@ function ride(dt) {
   lean.rotation.z += (THREE.MathUtils.clamp(-Math.atan(v * yawRate / 9.8), -.4, .4) - lean.rotation.z) * Math.min(1, dt * 6);
   steerGroup.rotation.y = state.steer;
   frontWheel.rotation.x += v * dt / .36; rearWheel.rotation.x = frontWheel.rotation.x;
-  if (pedal > .1 && v > 0) crankAngle += Math.max(v, 1) * dt * 1.5;
+  if (pedal > .1 && v > 0) crankAngle += Math.min(8, Math.max(v, 1.5)) * dt * 1.2;
   pedalPose();
 }
 
@@ -337,12 +339,21 @@ function updateCamera(dt) {
   look.lerp(V(state.x + Math.sin(a) * 2.5, 1.2, state.z + Math.cos(a) * 2.5), snapCamera ? 1 : 1 - Math.exp(-12 * dt));
   camera.lookAt(look); snapCamera = false;
 }
-let last = performance.now(), slow = 0;
+let last = performance.now(), stamp = last, slow = 0, frames = 0, sampled = 0, tuned = false;
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min((now - last) / 1000, .05); last = now;
+  const elapsed = Math.min((now - last) / 1000, .25), dt = Math.min(elapsed, .05); last = now;
+  if (state.playing && !state.paused && !tuned && !document.hidden) {
+    frames++; sampled += (now - stamp) / 1000;
+    if (sampled > 4) { tuned = true; if (frames / sampled < 28) { high = false; ratio = 1; applyQuality(); toast('Graphics lowered for a smoother ride'); } }
+  }
+  stamp = now;
   if (!state.paused) {
-    if (state.playing) { ride(dt); state.time += dt * (state.odo > 0 ? 1 : 0); }
+    if (state.playing) {
+      const steps = Math.ceil(elapsed * 30) || 1; // several small physics steps when frames are slow
+      for (let i = 0; i < steps; i++) ride(elapsed / steps);
+      state.time += state.odo > 0 ? elapsed : 0;
+    }
     const near = people.update(dt, state, bellNow); bellNow = false;
     bumpCooldown -= dt;
     if (near && near.d < 1 && Math.abs(state.v) > 1) { state.v *= .4; near.p.dodge = 2; if (bumpCooldown <= 0) { toast('🧑‍🎓 “Hey, careful!”'); bumpCooldown = 3; } }

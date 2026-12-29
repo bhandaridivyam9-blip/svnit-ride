@@ -20,7 +20,7 @@ Export the campus area from Overpass as JSON, then:
 
 ## Accuracy
 Footprints and road lines come from OpenStreetMap (snapshot of September 2026) and have not been checked against an official SVNIT plan.
-Building heights, facades, gate and statue models, trees, lamps and people are illustrative.
+The Central Library follows the description on svnit.ac.in (louvres, dome, solar panels). Other building designs, heights, gates, statue, trees, lamps and people are illustrative.
 Where mapped roads have small gaps, the router joins them.
 
 ## Licence and credits

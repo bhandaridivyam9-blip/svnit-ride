@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { inPoly, segDist, centroid } from './geo.js';
+import { addBuildings } from './buildings.js';
 
 export const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const pick = a => a[rand() * a.length | 0];
@@ -27,19 +29,7 @@ class Soup {
   }
 }
 
-export function inPoly(x, z, p) {
-  let c = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++)
-    if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
-  return c;
-}
-export function segDist(x, z, a, b) {
-  const dx = b[0] - a[0], dz = b[1] - a[1];
-  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-  const px = a[0] + dx * t, pz = a[1] + dz * t;
-  return { d: Math.hypot(x - px, z - pz), px, pz };
-}
-export const centroid = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+export { inPoly, segDist, centroid };
 
 export const GATES = [{ n: 'Old Gate (Ichchhanath)', p: [1, -504] }, { n: 'New Gate (Dumas Road)', p: [-306, -369] }];
 
@@ -73,7 +63,7 @@ export function label(text, size = 1, bg = 'rgba(9,30,33,.86)') {
   s.scale.set(12 * size, 2.25 * size, 1); return s;
 }
 
-export function buildWorld(scene, data) {
+export function buildWorld(scene, data, lite = false) {
   const std = o => new THREE.MeshStandardMaterial({ roughness: .9, side: THREE.DoubleSide, ...o });
   const lampGlow = new THREE.MeshBasicMaterial({ color: 0xbfc4c6 });
 
@@ -103,34 +93,8 @@ export function buildWorld(scene, data) {
   for (const a of data.areas) if (a.p.length > 2) flat(soups[a.k], a.p, a.k === 'pitch' ? .006 : .003);
   scene.add(soups.pitch.mesh(std({ color: 0xb59a6a })), soups.green.mesh(std({ color: 0x5f8a45 })), soups.water.mesh(std({ color: 0x4f8ea0, roughness: .2 })));
 
-  // Buildings: real footprints, estimated heights and facades.
-  const facade = base => canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h); noise(g, w, h, 500, ['#ffffff18', '#00000012']);
-    g.fillStyle = '#efe9da'; g.fillRect(22, 30, 84, 66);
-    g.fillStyle = '#33505c'; g.fillRect(28, 36, 72, 54);
-    g.fillStyle = '#7fa6b4'; g.fillRect(31, 39, 30, 22);
-    g.fillStyle = '#d9d2c0'; g.fillRect(62, 36, 4, 54); g.fillRect(18, 24, 92, 7);
-    g.fillStyle = '#00000030'; g.fillRect(0, 122, w, 6);
-  });
-  const paints = { academic: ['#d8c39a', '#e3d6bb', '#c9a98a'], hostel: ['#d9a88a', '#e0c6a2'], other: ['#d6d0c2', '#c9c4b4'] };
-  const walls = {}, roofs = new Soup(), trim = new Soup(), buildings = [];
-  for (const b of data.buildings) {
-    const name = b.n || '', hostel = /bhavan|hostel/i.test(name);
-    const [cx, cz] = centroid(b.p);
-    const kind = hostel ? 'hostel' : /depart|admin|library|crc|lt-2|hall|centre|section/i.test(name) ? 'academic' : 'other';
-    const levels = b.l || (hostel ? 5 : kind === 'academic' ? 3 : 2), H = levels * 3.3;
-    const color = paints[kind][Math.abs(Math.round(cx + cz)) % paints[kind].length];
-    const soup = (walls[color] ||= new Soup());
-    for (let i = 0; i < b.p.length; i++) {
-      const [ax, az] = b.p[i], [bx, bz] = b.p[(i + 1) % b.p.length], len = Math.hypot(bx - ax, bz - az);
-      soup.quad([ax, 0, az], [bx, 0, bz], [bx, H, bz], [ax, H, az], Math.max(1, Math.round(len / 3.4)), levels);
-      trim.quad([ax, H, az], [bx, H, bz], [bx, H + .8, bz], [ax, H + .8, az]);
-    }
-    flat(roofs, b.p, H + .05);
-    buildings.push({ name, p: b.p, cx, cz, H, hostel });
-  }
-  for (const [color, s] of Object.entries(walls)) { const m = s.mesh(std({ map: facade(color) })); m.castShadow = true; scene.add(m); }
-  scene.add(roofs.mesh(std({ color: 0x9a9184 })), trim.mesh(std({ color: 0xa4624a })));
+  // Buildings: mapped footprints, designed by type.
+  const buildings = addBuildings(scene, data, Soup, flat);
 
   const labels = [];
   for (const b of buildings) if (b.name) { const s = label(b.name); s.position.set(b.cx, b.H + 4, b.cz); scene.add(s); labels.push(s); }
@@ -167,7 +131,7 @@ export function buildWorld(scene, data) {
   for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) {
     const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
     for (let t = 6; t < len; t += 11) {
-      const side = rand() < .5 ? 1 : -1, off = r.w / 2 + 2.4 + rand() * 3;
+      const side = rand() < .5 ? 1 : -1, off = r.w / 2 + 4.2 + rand() * 3;
       const x = a[0] + ux * t - uz * off * side, z = a[1] + uz * t + ux * off * side;
       if (!blocked(x, z, 1.4)) trees.push([x, z]);
       if (t % 33 < 11) { const o = r.w / 2 + 1.2; const lx = a[0] + ux * t + uz * o * side, lz = a[1] + uz * t - ux * o * side; if (!blocked(lx, lz, .4)) lamps.push([lx, lz]); }
@@ -180,15 +144,19 @@ export function buildWorld(scene, data) {
   }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), C = new THREE.Color();
   const inst = (geo, mat, list, y, scales, tint) => {
-    const m = new THREE.InstancedMesh(geo, mat, list.length); m.castShadow = true;
-    list.forEach(([x, z], i) => { const s = scales[i]; M.compose(new THREE.Vector3(x, y * s, z), Q, new THREE.Vector3(s, s, s)); m.setMatrixAt(i, M); if (tint) m.setColorAt(i, C.set(pick(tint))); });
-    scene.add(m); return m;
+    const cells = new Map();
+    list.forEach((p, i) => { const k = Math.floor(p[0] / 200) + ',' + Math.floor(p[1] / 200); (cells.get(k) || cells.set(k, []).get(k)).push(i); });
+    for (const ids of cells.values()) {
+      const m = new THREE.InstancedMesh(geo, mat, ids.length); m.castShadow = true;
+      ids.forEach((i, j) => { const [x, z] = list[i], s = scales[i]; M.compose(new THREE.Vector3(x, y * s, z), Q, new THREE.Vector3(s, s, s)); m.setMatrixAt(j, M); if (tint) m.setColorAt(j, C.set(pick(tint))); });
+      m.computeBoundingSphere(); scene.add(m);
+    }
   };
   const sc = trees.map(() => .75 + rand() * .65);
   inst(new THREE.CylinderGeometry(.18, .32, 3.2, 6), std({ color: 0x6e5138 }), trees, 1.6, sc);
   const leaves = std({ color: 0xffffff, flatShading: true });
-  inst(new THREE.IcosahedronGeometry(2.1, 1), leaves, trees, 4.2, sc, ['#3f6b34', '#4c7c3a', '#355f33', '#5c8a3e']);
-  inst(new THREE.IcosahedronGeometry(1.35, 1), leaves, trees.map(([x, z]) => [x + .8, z - .5]), 5.6, sc, ['#4c7c3a', '#679447']);
+  inst(new THREE.IcosahedronGeometry(2.1, lite ? 0 : 1), leaves, trees, 4.2, sc, ['#3f6b34', '#4c7c3a', '#355f33', '#5c8a3e']);
+  inst(new THREE.IcosahedronGeometry(1.35, lite ? 0 : 1), leaves, trees.map(([x, z]) => [x + .8, z - .5]), 5.6, sc, ['#4c7c3a', '#679447']);
   const ones = lamps.map(() => 1);
   inst(new THREE.CylinderGeometry(.07, .1, 5, 6), std({ color: 0x3c4446 }), lamps, 2.5, ones);
   inst(new THREE.SphereGeometry(.26, 8, 6), lampGlow, lamps, 5.1, ones);
