@@ -70,8 +70,8 @@ for e in els:
             lv = t.get('building:levels', '')
             if lv.isdigit() and int(lv) > 0: b['l'] = int(lv)
             out['buildings'].append(b)
-        elif t.get('leisure') or t.get('landuse') == 'grass' or t.get('natural') == 'water':
-            kind = 'water' if t.get('natural') == 'water' else 'pitch' if t.get('leisure') == 'pitch' else 'green'
+        elif t.get('leisure') or t.get('landuse') == 'grass' or t.get('natural') in ('water', 'wood', 'shrub'):
+            kind = 'water' if t.get('natural') == 'water' else 'wood' if t.get('natural') in ('wood', 'shrub') else 'pitch' if t.get('leisure') == 'pitch' else 'green'
             a = {'k': kind, 'p': pts[:-1]}
             if name: a['n'] = name
             out['areas'].append(a)

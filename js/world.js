@@ -90,9 +90,9 @@ export function buildWorld(scene, data, lite = false) {
   scene.add(kerb.mesh(std({ color: 0xc9c3b4 })), road.mesh(std({ map: asphalt })), dash.mesh(std({ color: 0xe9e4cf })));
 
   // Mapped grounds and gardens
-  const soups = { pitch: new Soup(), green: new Soup(), water: new Soup() };
+  const soups = { pitch: new Soup(), green: new Soup(), water: new Soup(), wood: new Soup() };
   for (const a of data.areas) if (a.p.length > 2) flat(soups[a.k], a.p, a.k === 'pitch' ? .006 : .003);
-  scene.add(soups.pitch.mesh(std({ color: 0xb59a6a })), soups.green.mesh(std({ color: 0x5f8a45 })), soups.water.mesh(std({ color: 0x4f8ea0, roughness: .2 })));
+  scene.add(soups.pitch.mesh(std({ color: 0xb59a6a })), soups.green.mesh(std({ color: 0x5f8a45 })), soups.water.mesh(std({ color: 0x4f8ea0, roughness: .2 })), soups.wood.mesh(std({ color: 0x3f6a2c })));
 
   // Buildings: mapped footprints, designed by type.
   const buildings = addBuildings(scene, data, Soup, flat);

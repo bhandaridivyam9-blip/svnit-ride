@@ -121,6 +121,27 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
     const x = Math.min(...xs) + rand() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + rand() * (Math.max(...zs) - Math.min(...zs));
     if (inPoly(x, z, data.boundary) && !blocked(x, z, 4)) { trees.push({ x, z, s: .8 + rand() * .6, a: rand() * 6 }); n++; }
   }
+  // Mapped woodland gets a dense canopy.
+  for (const a of data.areas) if (a.k === 'wood') {
+    const ax = a.p.map(p => p[0]), az = a.p.map(p => p[1]);
+    for (let x = Math.min(...ax); x < Math.max(...ax); x += 6) for (let z = Math.min(...az); z < Math.max(...az); z += 6) {
+      const tx = x + rand() * 4, tz = z + rand() * 4;
+      if (inPoly(tx, tz, a.p) && !blocked(tx, tz, 1.5)) trees.push({ x: tx, z: tz, s: .8 + rand() * .7, a: rand() * 6 });
+    }
+  }
+  // Groves, palms and shrubs for a greener campus (placement is decorative).
+  const palms = [], bushes = [];
+  const spot = m => { for (let k = 0; k < 20; k++) { const x = Math.min(...data.boundary.map(p => p[0])) + rand() * 1200, z = Math.min(...data.boundary.map(p => p[1])) + rand() * 1330; if (inPoly(x, z, data.boundary) && !blocked(x, z, m)) return [x, z]; } };
+  for (let i = 0; i < (lite ? 45 : 80); i++) {
+    const c = spot(6); if (!c) continue;
+    for (let j = 0; j < 7; j++) { const x = c[0] + (rand() - .5) * 18, z = c[1] + (rand() - .5) * 18; if (!blocked(x, z, 3)) trees.push({ x, z, s: .75 + rand() * .7, a: rand() * 6 }); }
+  }
+  along(23, 15, (s, t, len, u, P) => { if (s.w < 7) return; for (const side of [-1, 1]) { const [x, z] = P(side, s.w / 2 + 1.9); if (s.id % 2 === 0 && !blocked(x, z, 1.2)) palms.push({ x, z, s: .85 + rand() * .3, a: rand() * 6 }); } });
+  for (let i = 0; i < (lite ? 500 : 1100); i++) { const c = spot(3.2); if (c) bushes.push({ x: c[0], z: c[1], s: .6 + rand() * .9, a: rand() * 6 }); }
+  const leaf = [[cyl(.14, .24, 7), '#8d7a60', 0, 3.5, 0]];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; leaf.push([box(.55, .05, 3).rotateX(.38), i % 2 ? '#3f7d22' : '#549a2b', Math.sin(a) * 1.35, 6.75, Math.cos(a) * 1.35, a]); }
+  inst(merge(leaf), painted, palms, { shadow: !lite });
+  inst(merge([[new THREE.IcosahedronGeometry(.75, 0), '#4d8a2c', 0, .5, 0], [new THREE.IcosahedronGeometry(.55, 0), '#66a536', .55, .4, .25], [new THREE.IcosahedronGeometry(.5, 0), '#38701f', -.45, .35, -.3]]), painted, bushes, { shadow: false });
   inst(trunk, painted, trees);
   inst(crown, leafMat, trees, { shadow: !lite, tint: ['#ffffff', '#e6f5c8', '#c9e6b0', '#f4ffd9'] });
   inst(merge([[cyl(.07, .1, 6), '#41484b', 0, 3, 0], [box(.08, .08, 1.1), '#41484b', 0, 5.95, .55]]), painted, lamps, { shadow: false });
