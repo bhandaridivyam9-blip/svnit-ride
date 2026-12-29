@@ -1,28 +1,28 @@
 # SVNIT Ride
 
-An independent, browser-based 3D cycling prototype for exploring the SVNIT campus.
+An independent, browser-based 3D cycling explorer for the SVNIT Surat campus. Not affiliated with SVNIT.
 
-## Current prototype
-- Three.js 3D campus scene with named academic buildings, hostels, roads, trees and landmarks.
-- Third-person bicycle follow camera and a free orbit camera.
-- Keyboard and mobile touch controls, acceleration, braking and sprinting.
-- Live distance, speed and ride-time indicators.
-- Destination selector, basic campus-road route guidance and minimap.
-- Responsive layout for desktop and mobile browsers.
+## Features
+- Campus buildings, roads and grounds from OpenStreetMap, at metric scale
+- Bicycle with pedalling rider, speed-sensitive steering, lean, sprint and brake
+- Students walking and cycling, bell, short chats
+- Destination search, tap-on-map routing (A*), turn prompts, distance and ETA
+- Rotating minimap, discoverable places, day/evening, high/low graphics
+- Keyboard and touch controls
 
-## Run locally
-This is a static ES-module site. From the project directory, run a local web server, for example:
+## Run
+    python3 -m http.server 5173
 
-```bash
-python -m http.server 5173
-```
+## Rebuild map data
+Export the campus area from Overpass as JSON, then:
 
-Then open `http://localhost:5173`.
+    python3 tools/build-campus.py overpass.json
 
-## Accuracy note
-The current campus scene is an illustrative first-pass model. Building positions, footprints and road geometry need validation against an authoritative campus GIS/site plan or properly licensed OpenStreetMap data before being treated as a precise navigation map. The project is not affiliated with SVNIT.
+## Accuracy
+Footprints and road lines come from OpenStreetMap (snapshot of September 2026) and have not been checked against an official SVNIT plan.
+Building heights, facades, gate and statue models, trees, lamps and people are illustrative.
+Where mapped roads have small gaps, the router joins them.
 
-## Credits and licensing
-Three.js is loaded from jsDelivr. Campus geometry in this prototype is hand-authored and approximate. If OpenStreetMap data is added, provide the required attribution and comply with the Open Database License (ODbL). See https://www.openstreetmap.org/copyright.
-
-The source code in this repository is available under the MIT License; see `LICENSE`.
+## Licence and credits
+Code: MIT. Map data (`data/campus.json`): © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copyright.
+Three.js (MIT) is loaded from jsDelivr.
