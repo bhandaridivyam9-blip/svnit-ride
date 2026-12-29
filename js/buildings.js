@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
+import { library, brickGlass } from './landmarks.js';
 
 // Only the Central Library follows a published description
 // (svnit.ac.in/web/library/library.php). Other styles are illustrative, chosen by building type.
@@ -98,6 +99,12 @@ export function addBuildings(scene, data, Soup, flat) {
     for (const e of edges) if (e.len > Math.min(8, Math.max(...edges.map(q => q.len)) - .1)) {
       let d = 1e9; for (const r of data.roads) for (let i = 1; i < r.p.length; i++) d = Math.min(d, segDist(e.m[0] + e.n[0] * 4, e.m[1] + e.n[1] * 4, r.p[i - 1], r.p[i]).d);
       const score = d - e.len * .25; if (score < best) { best = score; front = e; }
+    }
+
+    if (front && (kind === 'library' || kind === 'admin')) { // modelled from campus photographs
+      if (kind === 'library') library(scene, p, front, () => {}); else brickGlass(scene, p, front, data.roads);
+      buildings.push({ name, p, cx, cz, H: 17, hostel: false });
+      continue;
     }
 
     for (const e of edges) {

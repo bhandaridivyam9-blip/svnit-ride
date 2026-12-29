@@ -12,7 +12,7 @@ const data = await fetch('./data/campus.json').then(r => { if (!r.ok) throw new 
 
 // ---------- Renderer, sky, light ----------
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xa9cdf0, 170, 600);
+scene.fog = new THREE.Fog(0xbcd6ee, 150, 560);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .15, 1500);
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -20,8 +20,12 @@ $('scene').appendChild(renderer.domElement);
 const skyColors = { top: { value: new THREE.Color() }, low: { value: new THREE.Color() } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 24, 12), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyColors,
-  vertexShader: 'varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: 'uniform vec3 top,low;varying float h;void main(){gl_FragColor=vec4(mix(low,top,clamp(h*2.2,0.,1.)),1.);\n#include <colorspace_fragment>\n}'
+  vertexShader: 'varying float h;varying vec3 dir;void main(){dir=normalize(position);h=dir.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `uniform vec3 top,low;varying float h;varying vec3 dir;
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+void main(){vec3 col=mix(low,top,clamp(h*2.2,0.,1.));vec2 p=dir.xz/(dir.y+.25)*2.2;float c=n(p)*.55+n(p*2.3)*.3+n(p*5.)*.15;col=mix(col,mix(low,vec3(1.),.75),smoothstep(.52,.78,c)*smoothstep(.02,.2,h)*.85);gl_FragColor=vec4(col,1.);
+#include <colorspace_fragment>
+}`
 }));
 scene.add(sky);
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
@@ -38,7 +42,7 @@ let evening = false, high = !touch, ratio = 1.25;
 function applyLight() {
   const L = evening
     ? { top: 0x2b3566, low: 0xf2a26b, sun: 0xff9a55, si: 1.6, hs: 0x8f94c8, hg: 0x4a3c30, hi: 1.0, lamp: 0xffd68a }
-    : { top: 0x1f56b8, low: 0xa9cdf0, sun: 0xffedc4, si: 3, hs: 0xdcefff, hg: 0x8a7048, hi: 1.55, lamp: 0xe8e6da };
+    : { top: 0x4f8ad8, low: 0xbcd6ee, sun: 0xffedc4, si: 3, hs: 0xdcefff, hg: 0x8a7048, hi: 1.55, lamp: 0xe8e6da };
   skyColors.top.value.set(L.top); skyColors.low.value.set(L.low); scene.fog.color.set(L.low);
   sun.color.set(L.sun); sun.intensity = L.si; hemi.color.set(L.hs); hemi.groundColor.set(L.hg); hemi.intensity = L.hi;
   world.lampGlow.color.set(L.lamp);
@@ -110,12 +114,8 @@ function pedalPose() {
 const gate = GATES[0];
 const state = { x: 0, z: 0, h: 0, v: 0, steer: 0, odo: 0, time: 0, playing: false, paused: false, mode: 0, yaw: 0, pitch: 0 };
 function reset() {
-  let best = null;
-  for (const [a, b] of graph.edges) { const s = segDist(gate.p[0], gate.p[1] + 14, graph.nodes[a], graph.nodes[b]); if (!best || s.d < best.d) best = { ...s, a, b }; }
-  Object.assign(state, { x: best.px, z: best.pz, v: 0, steer: 0, yaw: 0 });
-  // Face along the road, into campus (+z).
-  const a = graph.nodes[best.a], b = graph.nodes[best.b]; let dx = b[0] - a[0], dz = b[1] - a[1]; if (dz < 0) { dx = -dx; dz = -dz; }
-  state.h = Math.atan2(dx, dz);
+  Object.assign(state, { x: gate.p[0] - 3, z: gate.p[1] - 26, v: 0, steer: 0, yaw: 0 }); // just outside the main gate
+  state.h = 0; // facing into campus
   snapCamera = true;
 }
 let snapCamera = true;
@@ -279,7 +279,8 @@ function ride(dt) {
   const yawRate = v * Math.tan(state.steer) / 1.05;
   state.h += yawRate * dt;
   const nx = state.x + Math.sin(state.h) * v * dt, nz = state.z + Math.cos(state.h) * v * dt;
-  const hit = inPoly(nx, nz, data.boundary) || world.onRoad(nx, nz) ? world.collide(nx, nz) : null;
+  const atGate = Math.hypot(nx - gate.p[0], nz - gate.p[1]) < 32; // the forecourt lies just outside the boundary
+  const hit = atGate || inPoly(nx, nz, data.boundary) || world.onRoad(nx, nz) ? world.collide(nx, nz) : null;
   if (hit) { state.odo += Math.hypot(hit.x - state.x, hit.z - state.z); state.x = hit.x; state.z = hit.z; if (hit.hit) state.v *= Math.pow(.25, dt); }
   else { if (Math.abs(v) > 2) toast('Watch out for the wall!'); state.v = 0; }
   bike.position.set(state.x, 0, state.z); bike.rotation.y = state.h;
@@ -410,4 +411,4 @@ function frame(now) {
   }
 }
 reset(); requestAnimationFrame(frame);
-window.__ride = { ride, updateRoute, endRoute, reset, state, keys, places, graph, setRoute, findRoute, get route() { return route; }, renderer };
+window.__ride = {scene,camera, ride, updateRoute, endRoute, reset, state, keys, places, graph, setRoute, findRoute, get route() { return route; }, renderer };

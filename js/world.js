@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
 import { addBuildings } from './buildings.js';
 import { addScenery } from './scenery.js';
+import { mainGate } from './landmarks.js';
 
 export const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const pick = a => a[rand() * a.length | 0];
@@ -69,25 +70,18 @@ export function buildWorld(scene, data, lite = false) {
   const lampGlow = new THREE.MeshBasicMaterial({ color: 0xbfc4c6 });
 
   // Ground
-  const grassTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#74a03f'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ['#86b34a', '#659035', '#93ba55', '#9a9a52']); });
+  const grassTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#66803a'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ['#7a9444', '#566f2e', '#94854e', '#a58a5c']); });
   grassTex.repeat.set(260, 260);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), std({ map: grassTex }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.06; ground.receiveShadow = true; scene.add(ground);
 
   // Roads: pale kerb band, asphalt on top, dashed centre line on wider roads.
-  const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#777a7d'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, ['#83868a', '#6d7073', '#8c8e90']); });
-  const kerb = new Soup(), road = new Soup(), dash = new Soup();
+  const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6e6c6b'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, ['#7d7a77', '#605e5c', '#8a8580']); });
+  const road = new Soup();
   for (const r of data.roads) {
-    ribbon(kerb, r.p, r.w + .7, .01); ribbon(road, r.p, r.w, .035);
-    if (r.w >= 7) for (let i = 0; i < r.p.length - 1; i++) {
-      const a = r.p[i], b = r.p[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
-      for (let t = 3; t < len - 4; t += 7) {
-        const x = a[0] + ux * t, z = a[1] + uz * t, nx = -uz * .08, nz = ux * .08;
-        dash.quad([x - nx, .045, z - nz], [x + nx, .045, z + nz], [x + ux * 2.5 + nx, .045, z + uz * 2.5 + nz], [x + ux * 2.5 - nx, .045, z + uz * 2.5 - nz]);
-      }
-    }
+    ribbon(road, r.p, r.w + 1, .035);
   }
-  scene.add(kerb.mesh(std({ color: 0xc9c3b4 })), road.mesh(std({ map: asphalt })), dash.mesh(std({ color: 0xe9e4cf })));
+  scene.add(road.mesh(std({ map: asphalt })));
 
   // Mapped grounds and gardens
   const soups = { pitch: new Soup(), green: new Soup(), water: new Soup(), wood: new Soup() };
@@ -102,17 +96,20 @@ export function buildWorld(scene, data, lite = false) {
 
   // Gates
   const red = std({ color: 0x9d3b2e }), box = (g, w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; };
-  for (const gate of GATES) {
+  GATES.forEach((gate, index) => {
     let best = null;
     for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) {
       const h = segDist(...gate.p, r.p[i], r.p[i + 1]);
-      if (!best || h.d < best.d) best = { d: h.d, a: Math.atan2(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]) };
+      if (!best || h.d < best.d) best = { d: h.d, dx: r.p[i + 1][0] - r.p[i][0], dz: r.p[i + 1][1] - r.p[i][1] };
     }
-    const g = new THREE.Group(); g.position.set(gate.p[0], 0, gate.p[1]); g.rotation.y = best.a; scene.add(g);
+    if (best.dx * -gate.p[0] + best.dz * -gate.p[1] < 0) { best.dx = -best.dx; best.dz = -best.dz; } // point into campus
+    const a = Math.atan2(best.dx, best.dz);
+    if (!index) return mainGate(scene, gate.p, a);
+    const g = new THREE.Group(); g.position.set(gate.p[0], 0, gate.p[1]); g.rotation.y = a; scene.add(g);
     for (const x of [-6.5, 6.5]) box(g, 2, 7, 2, red, x, 3.5, 0);
     box(g, 15.5, 1.8, 1.4, red, 0, 7.6, 0);
     const s = label('SVNIT · SURAT', .9, '#7c2a20'); s.position.set(0, 9.8, 0); g.add(s);
-  }
+  });
 
   // Statue (mapped position, stylised figure)
   const statue = data.places.find(p => /statue/i.test(p.n));
