@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
 import { addBuildings } from './buildings.js';
 import { addScenery } from './scenery.js';
+import { FORESTS, PITCHES, COURTS } from './landscape.js';
 import { mainGate } from './landmarks.js';
 
 export const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
@@ -85,7 +86,11 @@ export function buildWorld(scene, data, lite = false) {
 
   // Mapped grounds and gardens
   const soups = { pitch: new Soup(), green: new Soup(), water: new Soup(), wood: new Soup() };
-  for (const a of data.areas) if (a.p.length > 2) flat(soups[a.k], a.p, a.k === 'pitch' ? .006 : .003);
+  for (const a of data.areas) if (a.p.length > 2) flat(soups[a.n === 'Student activity ground' ? 'green' : a.k], a.p, a.k === 'pitch' ? .006 : .003);
+  for (const p of PITCHES) flat(soups.pitch, p, .009);
+  for (const p of FORESTS) flat(soups.wood, p, .002);
+  const courts = new Soup(); for (const p of COURTS) flat(courts, p, .011);
+  scene.add(courts.mesh(std({ color: 0x4f7f86 })));
   scene.add(soups.pitch.mesh(std({ color: 0xb59a6a })), soups.green.mesh(std({ color: 0x5f8a45 })), soups.water.mesh(std({ color: 0x4f8ea0, roughness: .2 })), soups.wood.mesh(std({ color: 0x3f6a2c })));
 
   // Buildings: mapped footprints, designed by type.

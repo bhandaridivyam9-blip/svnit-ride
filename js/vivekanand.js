@@ -51,3 +51,47 @@ export function vivekanandBhavan(scene, p) {
   for (let x = -14; x <= 14; x += 4) { add(porch, new THREE.CylinderGeometry(.08, .1, 1, 8), black, x, .5, 11); add(porch, new THREE.SphereGeometry(.2, 8, 6), white, x, 1.1, 11); }
   (scene.userData.clear ||= []).push([440, 7, 29]);
 }
+
+// Mother Teresa Bhavan (girls' hostel): the mapped plan, facades modelled from a photograph.
+export function motherTeresaBhavan(scene, p) {
+  const cream = '#e0cfb2';
+  const balcony = canvas(128, 128, c => {
+    c.fillStyle = cream; c.fillRect(0, 0, 128, 128); c.fillStyle = '#8f8270'; c.fillRect(10, 10, 108, 108);
+    c.fillStyle = '#3a332c'; c.fillRect(70, 34, 32, 84); c.fillStyle = '#c7b89c'; c.fillRect(16, 18, 40, 70);
+    c.fillStyle = '#4b453d'; c.fillRect(10, 80, 108, 5); for (let x = 12; x < 118; x += 8) c.fillRect(x, 80, 2, 36);
+    c.fillStyle = cream; c.fillRect(0, 118, 128, 10); c.fillRect(0, 0, 10, 128);
+  }, true);
+  const service = canvas(128, 128, c => { // louvred slot and two small square windows
+    c.fillStyle = cream; c.fillRect(0, 0, 128, 128); c.fillStyle = '#4a3328'; c.fillRect(18, 14, 26, 100);
+    c.fillStyle = '#8a6a55'; for (let y = 18; y < 112; y += 8) c.fillRect(18, y, 26, 2);
+    c.fillStyle = '#41444a'; c.fillRect(66, 52, 18, 20); c.fillRect(98, 52, 18, 20);
+  }, true);
+  const bronze = canvas(128, 128, c => {
+    c.fillStyle = '#6d5a3c'; c.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 32) for (let x = 0; x < 128; x += 32) { c.fillStyle = '#4a3a24'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 32, y + 16); c.lineTo(x, y + 32); c.fill(); c.fillStyle = '#a98e5c'; c.beginPath(); c.moveTo(x + 32, y); c.lineTo(x + 32, y + 32); c.lineTo(x + 8, y + 16); c.fill(); }
+  }, true);
+  const mats = { balcony: std({ map: balcony }), service: std({ map: service }) };
+  const g = new THREE.Group(); scene.add(g);
+  const add = (parent, geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; parent.add(q); return q; };
+  p.forEach((a, i) => {
+    const b = p[(i + 1) % p.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < .3) return;
+    const kind = len >= 9 ? 'balcony' : 'service', ry = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const geo = new THREE.PlaneGeometry(len, H), uv = geo.attributes.uv, bays = Math.max(1, Math.round(len / (kind === 'balcony' ? 3.5 : 5)));
+    for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) * bays, uv.getY(j) * FLOORS);
+    add(g, geo, mats[kind], (a[0] + b[0]) / 2, H / 2, (a[1] + b[1]) / 2).rotation.y = ry;
+    add(g, new THREE.BoxGeometry(len + .3, 1, .5), std({ color: cream }), (a[0] + b[0]) / 2, H + .5, (a[1] + b[1]) / 2).rotation.y = ry;
+  });
+  add(g, new THREE.ShapeGeometry(new THREE.Shape(p.map(q => new THREE.Vector2(q[0], -q[1])))).rotateX(-Math.PI / 2), std({ color: '#b6ad9c' }), 0, H, 0);
+
+  // glass stair tower with its bronze triangle screen, and the red entrance porch
+  const n = [-.901, .434], mid = new THREE.Group(); mid.position.set(217.5, 0, -495); mid.rotation.y = Math.atan2(n[0], n[1]); g.add(mid);
+  bronze.repeat.set(2, 10);
+  const mirror = std({ color: '#8fa9bb', roughness: .12, metalness: .7 }), red = std({ color: '#8e2f2a' }), wall = std({ color: cream });
+  add(mid, new THREE.BoxGeometry(9, H + 3, 3), wall, 0, (H + 3) / 2, 3.6);
+  add(mid, new THREE.PlaneGeometry(4, H - 4), mirror, -2, H / 2 + 2, 5.16);
+  add(mid, new THREE.PlaneGeometry(4, H - 4), std({ map: bronze, roughness: .4, metalness: .4 }), 2.1, H / 2 + 2, 5.16);
+  add(mid, new THREE.BoxGeometry(12, .8, 6), red, 0, 3.8, 8);
+  for (const x of [-5.4, 5.4]) add(mid, new THREE.BoxGeometry(.5, 3.4, .5), red, x, 1.7, 10.6);
+  add(mid, new THREE.PlaneGeometry(11, .75), new THREE.MeshBasicMaterial({ map: canvas(1024, 70, c => { c.fillStyle = '#8e2f2a'; c.fillRect(0, 0, 1024, 70); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 48px system-ui'; c.fillText('MOTHER TERESA BHAVAN', 512, 52, 1000); }) }), 0, 3.8, 11.02);
+  (scene.userData.clear ||= []).push([200, -486, 19]);
+}

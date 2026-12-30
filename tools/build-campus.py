@@ -62,6 +62,8 @@ for e in els:
                         w = 4 if h in ('footway', 'path') else 5 if h in ('service', 'living_street') else 7
                         out['roads'].append({'w': w, 'p': run})
                     run = []
+        elif name == 'Lake View lake':  # just outside the wall, but part of the view
+            out['areas'].append({'k': 'water', 'p': pts[:-1]})
         elif not inside([cx, cz], boundary) or e['id'] == 150694694:
             continue
         elif 'building' in t and len(pts) > 3 and pts[0] == pts[-1]:

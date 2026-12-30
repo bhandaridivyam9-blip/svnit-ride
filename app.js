@@ -3,6 +3,7 @@ import { buildWorld, inPoly, segDist, centroid, GATES } from './js/world.js';
 import { People, LINES } from './js/people.js';
 import { buildGraph, findRoute, progress } from './js/nav.js';
 import { makeCockpit } from './js/cockpit.js';
+import { FORESTS, PITCHES, COURTS } from './js/landscape.js';
 import { beat, radio, stopRadio, current, preload } from './js/music.js';
 
 const $ = id => document.getElementById(id);
@@ -305,12 +306,22 @@ const SC = 2048 / bounds.size, MX = x => (x - bounds.cx) * SC + 1024, MZ = z => 
 {
   const g = base.getContext('2d');
   const path = (p, close) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(MX(q[0]), MZ(q[1])) : g.moveTo(MX(q[0]), MZ(q[1]))); if (close) g.closePath(); };
-  g.fillStyle = '#1d3438'; g.fillRect(0, 0, 2048, 2048);
-  g.fillStyle = '#cfe0b9'; path(data.boundary, true); g.fill();
-  for (const a of data.areas) { g.fillStyle = a.k === 'pitch' ? '#e1c99b' : '#a9cc8c'; path(a.p, true); g.fill(); }
-  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff';
+  g.fillStyle = '#5d6656'; g.fillRect(0, 0, 2048, 2048);
+  g.fillStyle = '#56743e'; path(data.boundary, true); g.fill();
+  // tree crowns seen from above
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const crowns = (poly, n, colors) => {
+    const px = poly.map(p => p[0]), pz = poly.map(p => p[1]), x0 = Math.min(...px), z0 = Math.min(...pz), w = Math.max(...px) - x0, d = Math.max(...pz) - z0;
+    for (let i = 0; i < n; i++) { const x = x0 + rnd() * w, z = z0 + rnd() * d; if (!inPoly(x, z, poly)) continue; g.fillStyle = colors[i % colors.length]; g.beginPath(); g.arc(MX(x), MZ(z), (2.5 + rnd() * 3.5) * SC, 0, 7); g.fill(); }
+  };
+  crowns(data.boundary, 7000, ['#3d5e2c', '#47692f', '#31512a']);
+  for (const f of FORESTS) { g.fillStyle = '#27421f'; path(f, true); g.fill(); crowns(f, 5000, ['#1c3519', '#2e4d24', '#355a29']); }
+  for (const a of data.areas) { g.fillStyle = a.k === 'water' ? '#3f6f7c' : a.n === 'Student activity ground' ? '#6b8a48' : a.k === 'pitch' ? '#b7976c' : '#7ca257'; path(a.p, true); g.fill(); }
+  g.fillStyle = '#b7976c'; for (const p of PITCHES) { path(p, true); g.fill(); }
+  g.fillStyle = '#4f8b93'; for (const p of COURTS) { path(p, true); g.fill(); }
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#d3d3cd';
   for (const r of data.roads) { g.lineWidth = r.w * SC * 1.1; path(r.p); g.stroke(); }
-  for (const b of world.buildings) { g.fillStyle = b.hostel ? '#c98767' : '#a58f6d'; path(b.p, true); g.fill(); }
+  for (const b of world.buildings) { g.fillStyle = b.hostel ? '#e2b79c' : '#e3dbc8'; path(b.p, true); g.fill(); }
 }
 const marker = (g, x, y, h, s) => { g.save(); g.translate(x, y); g.rotate(Math.PI - h); g.fillStyle = '#e4483b'; g.strokeStyle = '#fff'; g.lineWidth = s / 4; g.beginPath(); g.moveTo(0, -s); g.lineTo(s * .75, s * .8); g.lineTo(0, s * .4); g.lineTo(-s * .75, s * .8); g.closePath(); g.stroke(); g.fill(); g.restore(); };
 const routeLine = (g, X, Y, w) => { if (!info) return; g.strokeStyle = '#e59b00'; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath(); info.rest.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke(); };
@@ -324,17 +335,27 @@ function drawMini() {
   mini.restore(); marker(mini, 180, 180, Math.PI, 14);
 }
 const big = $('big').getContext('2d');
+// The full map is turned so the campus roads run straight, as people usually see it.
+const TURN = .44, COS = Math.cos(TURN), SIN = Math.sin(TURN);
+const spun = data.boundary.map(p => [(p[0] - bounds.cx) * COS - (p[1] - bounds.cz) * SIN, (p[0] - bounds.cx) * SIN + (p[1] - bounds.cz) * COS]);
+const ox = (Math.min(...spun.map(p => p[0])) + Math.max(...spun.map(p => p[0]))) / 2, oy = (Math.min(...spun.map(p => p[1])) + Math.max(...spun.map(p => p[1]))) / 2;
+const FIT = 870 / Math.max(Math.max(...spun.map(p => p[0])) - Math.min(...spun.map(p => p[0])), Math.max(...spun.map(p => p[1])) - Math.min(...spun.map(p => p[1])));
+const toBig = (x, z) => [((x - bounds.cx) * COS - (z - bounds.cz) * SIN - ox) * FIT + 450, ((x - bounds.cx) * SIN + (z - bounds.cz) * COS - oy) * FIT + 450];
 function drawBig() {
-  big.drawImage(base, 0, 0, 900, 900);
-  const X = x => MX(x) * 900 / 2048, Y = z => MZ(z) * 900 / 2048;
-  routeLine(big, X, Y, 6);
-  big.textAlign = 'center'; big.font = '600 13px system-ui'; big.lineWidth = 3; big.strokeStyle = '#fff'; big.fillStyle = '#14282c';
+  big.fillStyle = '#5d6656'; big.fillRect(0, 0, 900, 900);
+  big.save(); big.translate(450 - ox * FIT, 450 - oy * FIT); big.rotate(TURN);
+  const k = FIT / SC; big.drawImage(base, -MX(bounds.cx) * k, -MZ(bounds.cz) * k, 2048 * k, 2048 * k); big.restore();
+  if (info) { big.strokeStyle = '#ffb000'; big.lineWidth = 6; big.lineJoin = big.lineCap = 'round'; big.beginPath(); info.rest.forEach((p, i) => i ? big.lineTo(...toBig(p[0], p[1])) : big.moveTo(...toBig(p[0], p[1]))); big.stroke(); }
+  big.textAlign = 'center'; const small = innerWidth < 700, gapX = small ? 190 : 90, gapY = small ? 28 : 15; // fewer, larger names on phones
+  big.font = `600 ${small ? 24 : 13}px system-ui`; big.lineWidth = small ? 5 : 3; big.strokeStyle = '#fff'; big.fillStyle = '#14282c';
   const used = [];
-  for (const p of places) { const x = X(p.p[0]), y = Y(p.p[1]); if (used.some(u => Math.abs(u[0] - x) < 90 && Math.abs(u[1] - y) < 15)) continue; used.push([x, y]); const t = p.n.replace(/ Department|Department of /, ''); big.strokeText(t, x, y); big.fillText(t, x, y); }
-  marker(big, X(state.x), Y(state.z), state.h, 11);
+  for (const p of places) { if (small && !/library|Vivekanand|Gajjar|Teresa|Gate|Administration|ground/i.test(p.n)) continue; const [x, y] = toBig(p.p[0], p.p[1]); if (used.some(u => Math.abs(u[0] - x) < gapX && Math.abs(u[1] - y) < gapY)) continue; used.push([x, y]); const t = p.n.replace(/ Department|Department of |H- 13 |-Girls hostel| H4/g, '').replace(small ? /Swami | \(.*\)/g : /$^/, ''); big.strokeText(t, x, y); big.fillText(t, x, y); }
+  marker(big, ...toBig(state.x, state.z), state.h - TURN, 11);
+  big.save(); big.translate(860, 45); big.rotate(TURN); big.fillStyle = '#fff'; big.font = '700 20px system-ui'; big.fillText('N', 0, -8); big.beginPath(); big.moveTo(0, -2); big.lineTo(8, 22); big.lineTo(-8, 22); big.fill(); big.restore();
 }
 $('big').onclick = e => {
-  const r = $('big').getBoundingClientRect(), x = ((e.clientX - r.left) / r.width * 2048 - 1024) / SC + bounds.cx, z = ((e.clientY - r.top) / r.height * 2048 - 1024) / SC + bounds.cz;
+  const r = $('big').getBoundingClientRect(), px = ((e.clientX - r.left) / r.width * 900 - 450) / FIT + ox, py = ((e.clientY - r.top) / r.height * 900 - 450) / FIT + oy;
+  const x = px * COS + py * SIN + bounds.cx, z = -px * SIN + py * COS + bounds.cz;
   const near = places.find(p => Math.hypot(p.p[0] - x, p.p[1] - z) < 25);
   open(null); setRoute(near || { n: 'your pin', p: [x, z] });
 };

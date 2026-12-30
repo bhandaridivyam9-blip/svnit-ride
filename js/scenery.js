@@ -1,3 +1,4 @@
+import { FORESTS } from './landscape.js';
 import * as THREE from 'three';
 import { inPoly, segDist } from './geo.js';
 
@@ -115,6 +116,16 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
     if (n % 45 === 0) fans.push({ x, z, s: .85 + rand() * .3 }); else if (n % 13 === 0) palms.push({ x, z, s: .85 + rand() * .3, a: rand() * 6 }); else tree(x, z, .75 + rand() * .7);
     if (n % 2 === 0) bushes.push({ x: x + 2.5, z: z + 2, s: .6 + rand() * .9, a: rand() * 6 });
   }
+  // The thick woodland blocks: cheap low-poly trees, packed close so the canopy joins up.
+  const woods = [], gap = lite ? 11 : 8;
+  for (const poly of FORESTS) {
+    const px = poly.map(p => p[0]), pz = poly.map(p => p[1]);
+    for (let x = Math.min(...px); x < Math.max(...px); x += gap) for (let z = Math.min(...pz); z < Math.max(...pz); z += gap) {
+      const jx = x + (rand() - .5) * gap * .7, jz = z + (rand() - .5) * gap * .7;
+      if (inPoly(jx, jz, poly) && inPoly(jx, jz, data.boundary) && !blocked(jx, jz, 4)) woods.push({ x: jx, z: jz, s: .8 + rand() * .6, a: rand() * 6 });
+    }
+  }
+  inst(merge([[cyl(.16, .24, 4), '#4d3b2c', 0, 2, 0], [new THREE.IcosahedronGeometry(3.2, 0), '#2c5520', 0, 6, 0], [new THREE.IcosahedronGeometry(2.4, 0), '#3b6c27', 2.1, 5.2, .9], [new THREE.IcosahedronGeometry(2.3, 0), '#234819', -1.8, 5, -1.4]]), painted, woods, { shadow: false, tint: ['#ffffff', '#cfe8ae', '#a9c99a', '#eaf2c0'] });
   const greenTex = leaves(GREENS), flowerTex = leaves(GREENS, ['#e2532c', '#f07a2e', '#e8c22c']);
   inst(trunk, painted, trees.concat(flowering));
   for (const [list, tex] of [[trees, greenTex], [flowering, flowerTex]]) {

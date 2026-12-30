@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
-import { vivekanandBhavan } from './vivekanand.js';
+import { vivekanandBhavan, motherTeresaBhavan } from './vivekanand.js';
 import { gajjarBhavan } from './gajjar.js';
 import { library, brickGlass } from './landmarks.js';
 
@@ -104,6 +104,8 @@ export function addBuildings(scene, data, Soup, flat) {
     }
 
     if (/H- ?13 .*vivekanand/i.test(name)) { vivekanandBhavan(scene, b.p); buildings.push({ name, p, cx, cz, H: 29, hostel: true }); continue; }
+
+    if (/mother teresa/i.test(name)) { motherTeresaBhavan(scene, b.p); buildings.push({ name, p, cx, cz, H: 29, hostel: true }); continue; }
 
     if (/gajjar/i.test(name)) { buildings.push(...gajjarBhavan(scene, b.p, name)); continue; }
 
