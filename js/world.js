@@ -3,7 +3,7 @@ import { inPoly, segDist, centroid } from './geo.js';
 import { addBuildings } from './buildings.js';
 import { addScenery } from './scenery.js';
 import { FORESTS, PITCHES, COURTS } from './landscape.js';
-import { mainGate } from './landmarks.js';
+import { mainGate, secondGate } from './landmarks.js';
 
 export const rand = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const pick = a => a[rand() * a.length | 0];
@@ -99,21 +99,18 @@ export function buildWorld(scene, data, lite = false) {
   const labels = [];
   for (const b of buildings) if (b.name) { const s = label(b.name); s.position.set(b.cx, b.H + 4, b.cz); scene.add(s); labels.push(s); }
 
-  // Gates
-  const red = std({ color: 0x9d3b2e }), box = (g, w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; };
+  const box = (g, w, h, d, m, x, y, z) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = true; g.add(q); return q; };
+
+  // Gates, both modelled from photographs. Headings point into the campus.
   GATES.forEach((gate, index) => {
+    if (index) return secondGate(scene, gate.p, Math.atan2(.674, .739)); // square to the boundary there
     let best = null;
     for (const r of data.roads) for (let i = 0; i < r.p.length - 1; i++) {
       const h = segDist(...gate.p, r.p[i], r.p[i + 1]);
       if (!best || h.d < best.d) best = { d: h.d, dx: r.p[i + 1][0] - r.p[i][0], dz: r.p[i + 1][1] - r.p[i][1] };
     }
-    if (best.dx * -gate.p[0] + best.dz * -gate.p[1] < 0) { best.dx = -best.dx; best.dz = -best.dz; } // point into campus
-    const a = Math.atan2(best.dx, best.dz);
-    if (!index) return mainGate(scene, gate.p, a);
-    const g = new THREE.Group(); g.position.set(gate.p[0], 0, gate.p[1]); g.rotation.y = a; scene.add(g);
-    for (const x of [-6.5, 6.5]) box(g, 2, 7, 2, red, x, 3.5, 0);
-    box(g, 15.5, 1.8, 1.4, red, 0, 7.6, 0);
-    const s = label('SVNIT · SURAT', .9, '#7c2a20'); s.position.set(0, 9.8, 0); g.add(s);
+    if (best.dx * -gate.p[0] + best.dz * -gate.p[1] < 0) { best.dx = -best.dx; best.dz = -best.dz; }
+    mainGate(scene, gate.p, Math.atan2(best.dx, best.dz));
   });
 
   // Statue (mapped position, stylised figure)

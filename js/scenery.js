@@ -10,7 +10,7 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
   data.roads.forEach((r, id) => { for (let i = 1; i < r.p.length; i++) segs.push({ a: r.p[i - 1], b: r.p[i], w: r.w, id }); });
   const onOther = (x, z, id, m = 0) => segs.some(s => s.id !== id && segDist(x, z, s.a, s.b).d < s.w / 2 + m);
   // Keep the gate and the library front open to view.
-  const open = [...(scene.userData.clear || []), ...(gates ? [[...gates[0].p, 24]] : []), ...buildings.filter(b => /central library/i.test(b.name)).map(b => [b.cx, b.cz, Math.max(...b.p.map(q => Math.hypot(q[0] - b.cx, q[1] - b.cz))) + 7])];
+  const open = [...(scene.userData.clear || []), ...(gates ? [[...gates[0].p, 24], [...gates[1].p, 23]] : []), ...buildings.filter(b => /central library/i.test(b.name)).map(b => [b.cx, b.cz, Math.max(...b.p.map(q => Math.hypot(q[0] - b.cx, q[1] - b.cz))) + 7])];
   const blocked = (x, z, m) => open.some(o => Math.hypot(x - o[0], z - o[1]) < o[2]) || segs.some(s => segDist(x, z, s.a, s.b).d < s.w / 2 + m)
     || buildings.some(b => Math.abs(x - b.cx) < 90 && Math.abs(z - b.cz) < 90 && (inPoly(x, z, b.p) || b.p.some((p, i) => segDist(x, z, p, b.p[(i + 1) % b.p.length]).d < m + 1.5)))
     || data.areas.some(a => a.k === 'pitch' && inPoly(x, z, a.p));
@@ -176,7 +176,7 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
     const a = bd[i], b = bd[(i + 1) % bd.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(len / 3);
     for (let k = 0; k < n; k++) {
       const at = f => [a[0] + (b[0] - a[0]) * f / n, a[1] + (b[1] - a[1]) * f / n], p = at(k), q = at(k + 1), x = (p[0] + q[0]) / 2, z = (p[1] + q[1]) / 2;
-      if (gates.some(gt => Math.hypot(x - gt.p[0], z - gt.p[1]) < 10) || segs.some(s => segDist(x, z, s.a, s.b).d < s.w / 2 + 2)) continue;
+      if (gates.some((gt, g) => Math.hypot(x - gt.p[0], z - gt.p[1]) < (g ? 22 : 10)) || segs.some(s => segDist(x, z, s.a, s.b).d < s.w / 2 + 2)) continue;
       wall.quad([p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 2, q[1]], [p[0], 2, p[1]]);
       cap.quad([p[0], 2, p[1]], [q[0], 2, q[1]], [q[0], 2.3, q[1]], [p[0], 2.3, p[1]]);
       pillars.push({ x: p[0], z: p[1] });

@@ -156,3 +156,45 @@ export function brickGlass(scene, p, front, roads) {
   const water = new THREE.MeshBasicMaterial({ color: '#e8f4fb', transparent: true, opacity: .55, depthWrite: false });
   for (let i = -3; i <= 3; i++) { const h = 1.6 + (3 - Math.abs(i)) * .5; add(f, new THREE.CylinderGeometry(.03, .09, h, 6), water, i * 1.8, .5 + h / 2, 0); add(f, new THREE.ConeGeometry(.45, .8, 10, 1, true), water, i * 1.8, .5 + h, 0).rotation.x = Math.PI; }
 }
+
+// ---------- Second gate (Dumas Road side), from a photograph ----------
+export function secondGate(scene, at, heading) {
+  const g = new THREE.Group(); g.position.set(at[0], 0, at[1]); g.rotation.y = heading; scene.add(g); // local +z points into campus
+  const brickTex = canvas(256, 256, c => { c.fillStyle = '#b4542f'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#cf7a55'; for (let y = 0; y < 256; y += 10) { c.fillRect(0, y, 256, 1); for (let x = (y / 10) % 2 * 16; x < 256; x += 32) c.fillRect(x, y, 1, 10); } }, true);
+  const brick = std({ map: brickTex }), grey = std({ color: '#85878a' }), stone = std({ color: '#50545a' }), white = std({ color: '#e9ebec', metalness: .3 }),
+    paving = std({ color: '#a9a59d' }), leaf = std({ color: '#6f9a2e' }), dry = std({ color: '#b9b234' });
+
+  // long brick wall with the name in Gujarati, Hindi and English, and SVNIT standing on top
+  box(g, 16, 4.6, 1, brick, 13.5, 2.3, 0); box(g, 16.3, .25, 1.2, grey, 13.5, 4.72, 0);
+  sign(g, 14.6, 3.5, canvas(1024, 246, c => {
+    c.fillStyle = '#b4542f'; c.fillRect(0, 0, 1024, 246); c.fillStyle = '#f4ece2'; c.textAlign = 'center'; c.font = '700 44px system-ui,sans-serif';
+    c.fillText('સરદાર વલ્લભભાઈ નેશનલ ઈન્સ્ટીટ્યુટ ઓફ ટેક્નોલોજી, સુરત', 512, 58, 990);
+    c.fillText('सरदार वल्लभभाई राष्ट्रीय प्रौद्योगिकी संस्थान, सूरत', 512, 116, 990);
+    c.font = '700 40px system-ui'; c.fillText('SARDAR VALLABHBHAI NATIONAL INSTITUTE OF TECHNOLOGY,', 512, 174, 990); c.fillText('SURAT', 512, 222);
+  }), 13.5, 2.55, -.52, Math.PI);
+  const big = canvas(512, 140, c => { c.fillStyle = '#4b4e55'; c.textAlign = 'center'; c.font = '800 128px system-ui'; c.fillText('SVNIT', 256, 116, 500); });
+  const top = sign(g, 7.5, 2.05, big, 13.5, 5.8, -.1, Math.PI); top.material.transparent = true; top.material.side = THREE.DoubleSide;
+
+  // grey stone fins and the open white gates
+  box(g, 1.2, 5.2, .7, grey, 5.4, 2.6, .5, .25); box(g, 1, 4.4, .7, grey, 4.6, 2.2, 1.6, .25); box(g, 1.2, 4, .7, grey, -5.4, 2, .6, -.25);
+  for (const [x, ry] of [[4.8, -2.2], [-4.8, -.94]]) {
+    const leafGate = new THREE.Group(); leafGate.position.set(x, 0, 1.6); leafGate.rotation.y = ry; g.add(leafGate);
+    for (let i = 0; i <= 14; i++) box(leafGate, .06, 2.6, .06, white, i * .28, 1.45, 0);
+    for (const y of [.25, 1.5, 2.7]) box(leafGate, 4, .09, .09, white, 1.96, y, 0);
+  }
+
+  // right-hand brick block with a plain round seal, on a curved dark planter
+  box(g, 5, 5.2, 1.2, brick, -8.6, 2.6, 0); box(g, 5.3, .3, 1.4, stone, -8.6, 5.35, 0); box(g, 1, 3.8, 1.3, grey, -11.6, 1.9, 0);
+  const seal = canvas(256, 256, c => { c.fillStyle = '#f4f2ec'; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); c.strokeStyle = '#2f7d4f'; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 96, 0, 7); c.stroke(); c.fillStyle = '#2f5d7d'; c.textAlign = 'center'; c.font = '800 52px system-ui'; c.fillText('SVNIT', 128, 146); });
+  const disc = add(g, new THREE.CircleGeometry(1.35, 40), new THREE.MeshBasicMaterial({ map: seal }), -8.6, 3.5, -.62, Math.PI); disc.castShadow = false;
+  cyl(g, 3.1, 3.1, 1.3, stone, -8.6, .65, -.4, 28);
+  for (let i = 0; i < 34; i++) { const a = i * 2.4, r = .5 + (i % 5) * .5; add(g, new THREE.IcosahedronGeometry(.45, 0), i % 3 ? leaf : dry, -8.6 + Math.cos(a) * r, 1.55, -.4 + Math.sin(a) * r); }
+
+  // planting along the long wall, low stone edge, and the wall carrying on past the block
+  for (let i = 0; i < 30; i++) add(g, new THREE.ConeGeometry(.35, .9 + (i % 3) * .3, 6), i % 4 ? leaf : dry, 7.5 + i * .4, .7, -1.3 - (i % 2) * .4);
+  box(g, 15, .45, .5, grey, 13.5, .22, -2.4); box(g, .5, .45, 6, grey, 5.8, .22, 1);
+  box(g, 9, 2.2, .4, std({ color: '#e4ddcf' }), -16.6, 1.1, 0); box(g, 2.5, 2.2, .4, std({ color: '#e4ddcf' }), 22.8, 1.1, 0);
+
+  // concrete driveway from the road outside to the road inside
+  add(g, new THREE.PlaneGeometry(10, 36).rotateX(-Math.PI / 2), paving, 0, .05, 9).castShadow = false;
+}

@@ -286,7 +286,7 @@ function ride(dt) {
   const yawRate = v * Math.tan(state.steer) / 1.05;
   state.h += yawRate * dt;
   const nx = state.x + Math.sin(state.h) * v * dt, nz = state.z + Math.cos(state.h) * v * dt;
-  const atGate = Math.hypot(nx - gate.p[0], nz - gate.p[1]) < 32; // the forecourt lies just outside the boundary
+  const atGate = GATES.some(g => Math.hypot(nx - g.p[0], nz - g.p[1]) < 32); // gate forecourts straddle the boundary
   const hit = atGate || inPoly(nx, nz, data.boundary) || world.onRoad(nx, nz) ? world.collide(nx, nz) : null;
   if (hit) { state.odo += Math.hypot(hit.x - state.x, hit.z - state.z); state.x = hit.x; state.z = hit.z; if (hit.hit) state.v *= Math.pow(.25, dt); }
   else { if (Math.abs(v) > 2) toast('Watch out for the wall!'); state.v = 0; }
