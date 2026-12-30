@@ -3,7 +3,7 @@ import { buildWorld, inPoly, segDist, centroid, GATES } from './js/world.js';
 import { People, LINES } from './js/people.js';
 import { buildGraph, findRoute, progress } from './js/nav.js';
 import { makeCockpit } from './js/cockpit.js';
-import { beat, radio, stopRadio, current } from './js/music.js';
+import { beat, radio, stopRadio, current, preload } from './js/music.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -205,14 +205,20 @@ function nextCamera() { state.mode = (state.mode + 1) % cameraModes.length; stat
 $('camBtn').onclick = nextCamera;
 let source = null;
 const showSong = t => $('song').textContent = t;
-function stopMusic() { beat(false); stopRadio(); source = null; showSong('Music off'); }
+function stopMusic() { beat(false); stopRadio(); source = null; if ($('radio').classList.contains('mini')) $('radio').classList.replace('mini', 'hidden'); showSong('Music off'); }
 function playSongs(i) { beat(false); source = 'yt'; radio(i, showSong); }
 $('ytBtn').onclick = () => playSongs(current()); $('nextSong').onclick = () => playSongs(current() + 1); $('prevSong').onclick = () => playSongs(current() - 1);
 const playBeat = () => { stopRadio(); source = 'beat'; beat(true); showSong('Garba beat (original, made for this ride)'); };
 $('beatBtn').onclick = playBeat;
 document.addEventListener('visibilitychange', () => { if (source === 'beat') beat(!document.hidden); });
 $('stopMusic').onclick = stopMusic;
-function toggleRadio() { const hide = !$('radio').classList.toggle('hidden'); if (!hide && source === 'yt') stopMusic(); }
+function toggleRadio() {
+  const panel = $('radio'), open = !panel.classList.contains('hidden') && !panel.classList.contains('mini');
+  if (open) panel.classList.add(source === 'yt' ? 'mini' : 'hidden'); // a YouTube song plays on, in a small visible player
+  else panel.classList.remove('hidden', 'mini');
+}
+// A click on the video must not leave the keyboard stuck inside it.
+window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); } }, 300));
 $('musicBtn').onclick = e => { toggleRadio(); e.currentTarget.blur(); };
 $('reset').onclick = () => { reset(); endRoute(); open(null); };
 $('light').onclick = () => { evening = !evening; applyLight(); };
@@ -224,7 +230,7 @@ $('chat').onclick = chat;
 const colors = ['#e4483b', '#2f80ed', '#27ae60', '#f2b705', '#8e44ad'];
 colors.forEach((c, i) => { const b = document.createElement('button'); b.style.background = c; b.ariaLabel = 'Cycle colour ' + (i + 1); if (!i) b.className = 'on'; b.onclick = () => { paint.color.set(c); $('colors').querySelectorAll('button').forEach(o => o.className = ''); b.className = 'on'; }; $('colors').append(b); });
 $('go').disabled = false; $('go').textContent = 'Start riding →';
-$('go').onclick = () => { $('start').hidden = true; $('hud').hidden = false; state.playing = true; $('go').blur(); playBeat(); toast(touch ? 'Push the stick up to pedal. Tap 🔍 to pick a destination.' : 'Hold W to pedal. Tap 🔍 to pick a destination.'); };
+$('go').onclick = () => { $('start').hidden = true; $('hud').hidden = false; state.playing = true; $('go').blur(); playBeat(); preload(); toast(touch ? 'Push the stick up to pedal. Tap 🔍 to pick a destination.' : 'Hold W to pedal. Tap 🔍 to pick a destination.'); };
 
 // ---------- Input ----------
 const keys = new Set(), stick = { x: 0, y: 0 };

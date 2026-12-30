@@ -144,7 +144,7 @@ export function brickGlass(scene, p, front, roads) {
   if (!best || best.room < 8) return;
   const { m, n, room } = best, ry = Math.atan2(n[0], n[1]);
   const f = new THREE.Group(); f.position.set(m[0] + n[0] * (room - 3), 0, m[1] + n[1] * (room - 3)); f.rotation.y = ry; scene.add(f);
-  scene.userData.clear = [[m[0] + n[0] * room, m[1] + n[1] * room, 15]];
+  (scene.userData.clear ||= []).push([m[0] + n[0] * room, m[1] + n[1] * room, 15]);
   const maroon = std({ color: '#4a1c16' });
   box(f, 14, .5, 4.4, maroon, 0, .25, 0); box(f, 13.4, .06, 3.8, std({ color: '#3d7f8c', roughness: .15 }), 0, .53, 0);
   box(f, 14, 1.5, .3, maroon, 0, .75, 2.35);

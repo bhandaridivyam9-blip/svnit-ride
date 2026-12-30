@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { inPoly, segDist, centroid } from './geo.js';
+import { vivekanandBhavan } from './vivekanand.js';
+import { gajjarBhavan } from './gajjar.js';
 import { library, brickGlass } from './landmarks.js';
 
 // Only the Central Library follows a published description
@@ -100,6 +102,10 @@ export function addBuildings(scene, data, Soup, flat) {
       let d = 1e9; for (const r of data.roads) for (let i = 1; i < r.p.length; i++) d = Math.min(d, segDist(e.m[0] + e.n[0] * 4, e.m[1] + e.n[1] * 4, r.p[i - 1], r.p[i]).d);
       const score = d - e.len * .25; if (score < best) { best = score; front = e; }
     }
+
+    if (/H- ?13 .*vivekanand/i.test(name)) { vivekanandBhavan(scene, b.p); buildings.push({ name, p, cx, cz, H: 29, hostel: true }); continue; }
+
+    if (/gajjar/i.test(name)) { buildings.push(...gajjarBhavan(scene, b.p, name)); continue; }
 
     if (front && (kind === 'library' || kind === 'admin')) { // modelled from campus photographs
       if (kind === 'library') library(scene, p, front, () => {}); else brickGlass(scene, p, front, data.roads);

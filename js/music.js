@@ -51,6 +51,7 @@ function api() {
     document.head.append(s);
   });
 }
+export const preload = () => { api().catch(() => {}); }; // so the first tap on a song can start it at once
 export async function radio(i, onTitle) {
   index = (i + SONGS.length) % SONGS.length; const [id, title] = SONGS[index]; onTitle(title);
   try { await api(); } catch { return onTitle('YouTube is unreachable. Try the garba beat.'); }
