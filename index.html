@@ -7,7 +7,7 @@
 <meta name="description" content="Ride a virtual bicycle around the SVNIT Surat campus.">
 <title>SVNIT Ride — Campus Cycling</title>
 <link rel="stylesheet" href="./style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="scene"></div>
@@ -19,8 +19,8 @@
     <p>Hop on a cycle and explore the campus. Find your way, meet students and discover every named building.</p>
     <div class="row"><span>Cycle colour</span><div id="colors"></div></div>
     <button id="go" class="primary" disabled>Loading campus…</button>
-    <p class="keys"><b>W A S D</b> ride · <b>Shift</b> sprint · <b>Space</b> brake · <b>B</b> bell · <b>E</b> chat · <b>M</b> map · <b>C</b> camera · <b>N</b> music · <b>Esc</b> pause</p>
-    <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Building heights, facades, trees and people are illustrative. Some landmarks are modelled from campus photos.</p>
+    <p class="keys"><b>W A S D</b> ride · <b>Shift</b> sprint · <b>Space</b> brake · <b>B</b> bell · <b>E</b> chat · <b>M</b> map · <b>C</b> camera · <b>N</b> radio · <b>[ ]</b> station · <b>Esc</b> pause</p>
+    <p class="fine">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL). Building heights, facades, trees and people are illustrative. Some landmarks are modelled from campus photos. Trees by <a href="https://github.com/dgreenheck/ez-tree" target="_blank" rel="noopener">EZ-Tree</a>; bark photos from Poly Haven. Radio stations are run by others and listed by <a href="https://www.radio-browser.info" target="_blank" rel="noopener">radio-browser.info</a>.</p>
   </div>
 </div>
 
@@ -29,12 +29,13 @@
   <div class="panel hidden" id="nav"><i id="arrow">↑</i><div><strong id="turn"></strong><span id="eta"></span></div><button id="endRoute" aria-label="End route">✕</button></div>
   <div id="mini"><canvas id="map" width="360" height="360" aria-label="Open campus map"></canvas></div>
   <div id="buttons">
-    <button id="searchBtn" title="Destinations">🔍</button><button id="camBtn" title="Camera">🎥</button><button id="bellBtn" title="Bell">🔔</button><button id="musicBtn" title="Music">🎵</button><button id="pauseBtn" title="Pause">⏸</button>
+    <button id="searchBtn" title="Destinations" aria-label="Destinations"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button><button id="camBtn" title="Camera" aria-label="Camera"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="13" height="11" rx="2"/><path d="M16 11l5-3v9l-5-3"/></svg></button><button id="bellBtn" title="Bell" aria-label="Bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg></button><button id="pauseBtn" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
   </div>
-  <div id="radio" class="panel hidden"><strong>Gujarati music</strong><span id="song">Choose what to play</span>
-    <div id="yt"></div>
-    <div class="row"><button id="prevSong" aria-label="Previous song">⏮</button><button id="ytBtn">▶ Songs</button><button id="nextSong" aria-label="Next song">⏭</button></div>
-    <button id="beatBtn">🥁 Garba beat</button><button id="stopMusic">Stop music</button>
+  <div id="fm" role="group" aria-label="Radio">
+    <button id="fmPrev" aria-label="Previous station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <label><strong id="fmName">Radio</strong><small id="fmStatus">FM</small><select id="station" aria-label="Choose station"></select></label>
+    <button id="fmNext" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="fmPlay" aria-label="Play or stop radio"><svg class="play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg></button>
   </div>
   <div id="dial"><strong id="speed">0</strong><small>km/h</small><span id="trip">0 m · 00:00</span></div>
   <button id="chat" class="panel hidden">💬 Say hi <kbd>E</kbd></button>

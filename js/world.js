@@ -71,18 +71,21 @@ export function buildWorld(scene, data, lite = false) {
   const lampGlow = new THREE.MeshBasicMaterial({ color: 0xbfc4c6 });
 
   // Ground
-  const grassTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#66803a'; g.fillRect(0, 0, w, h); noise(g, w, h, 5000, ['#7a9444', '#566f2e', '#94854e', '#a58a5c']); });
-  grassTex.repeat.set(260, 260);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), std({ map: grassTex }));
+  const photo = (file, rep, srgb = true) => { const t = new THREE.TextureLoader().load('./assets/' + file); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 8; return t; };
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), std({ map: photo('grass.jpg', 520), color: new THREE.Color(1.75, 1.85, 1.35) }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = -.06; ground.receiveShadow = true; scene.add(ground);
 
   // Roads: pale kerb band, asphalt on top, dashed centre line on wider roads.
-  const asphalt = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#6e6c6b'; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, ['#7d7a77', '#605e5c', '#8a8580']); });
+  const asphalt = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#6b6968'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const x = rand() * w, y = rand() * h, r = 20 + rand() * 70, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, pick(['rgba(40,38,36,.16)', 'rgba(170,160,145,.13)'])); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    noise(g, w, h, 26000, ['#85827e', '#55534f', '#96928b', '#474543'], 2);
+  });
   const road = new Soup();
   for (const r of data.roads) {
     ribbon(road, r.p, r.w + 1, .035);
   }
-  scene.add(road.mesh(std({ map: asphalt })));
+  scene.add(road.mesh(std({ map: asphalt, normalMap: photo('dirt_normal.jpg', 2, false), normalScale: new THREE.Vector2(.5, .5), roughness: .88 })));
 
   // Mapped grounds and gardens
   const soups = { pitch: new Soup(), green: new Soup(), water: new Soup(), wood: new Soup() };

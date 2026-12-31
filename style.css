@@ -47,17 +47,27 @@ h1{font-size:54px;line-height:1;letter-spacing:-.02em}h1 span{color:#7ee2a8}
 #dial{left:16px;right:auto;bottom:22px;width:auto;height:auto;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;display:block;font-family:Georgia,serif;text-shadow:0 1px 4px #000c}
 #dial strong{font-size:34px}#dial small{color:#fff;margin-left:4px}#dial span{display:block;font-size:12px;color:#fff;margin:0}
 #mini{width:140px;height:140px}#buttons{top:168px;gap:7px}#buttons button{width:40px;height:40px;font-size:16px;opacity:.85}
-#radio{position:fixed;right:68px;top:168px;width:232px;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:calc(100dvh - 180px);overflow:auto}
-#radio button{padding:9px}#radio .row button:nth-child(2){flex:1;margin:0 6px}#song{color:#bdd3cb;font-size:12px}
-#radio iframe{width:206px;height:200px;border:0;border-radius:10px;flex:none}div#yt:empty{display:none}
+
+
+
 @media (pointer:coarse){#dial{left:14px;right:auto;bottom:170px;width:auto;height:auto}#dial strong{font-size:26px}}
-@media (max-width:700px){#mini{width:104px;height:104px}#buttons{top:122px}#buttons button{width:38px;height:38px}#radio{right:56px;top:122px}}
-@media (max-height:460px){#mini{width:96px;height:96px}#buttons{top:8px;right:112px}#radio{right:8px;top:110px}#dial{bottom:168px}}
+@media (max-width:700px){#mini{width:104px;height:104px}#buttons{top:122px}#buttons button{width:38px;height:38px}}
+@media (max-height:460px){#mini{width:96px;height:96px}#buttons{top:8px;right:112px}#dial{bottom:168px}}
 /* A minimised YouTube player is not allowed, so closing the panel also stops the video. */
 #chat{bottom:34%}#toast{bottom:44%}
 
-/* closed music panel: only the video stays, so the song keeps playing */
-#radio.mini{left:12px;right:auto;top:86px;width:auto;padding:4px;max-height:none;overflow:visible}
-#radio.mini>:not(#yt):not(iframe){display:none}
-#radio.mini iframe{width:200px;height:200px}
-@media (max-height:460px){#radio.mini{left:calc(50% - 104px);top:8px}}
+
+
+
+@media (max-height:460px){}
+
+/* line icons and the FM radio bar */
+#buttons svg,#fm svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+#fm{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:30px;background:#0b1f24cc;border:1px solid #ffffff22;backdrop-filter:blur(10px);z-index:4}
+#fm button{width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none}
+#fm label{position:relative;display:block;width:172px;text-align:center;line-height:1.25;overflow:hidden}
+#fm strong{display:block;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fm small{font-size:10px;color:#9fd8c0}
+#station{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:16px;color:#000}
+#fm #fmPlay{background:#ffffff1f}#fm #fmPlay svg{fill:#fff}#fmPlay .stop,#fmPlay.playing .play{display:none!important}#fm #fmPlay.playing .stop{display:block!important}
+@media (pointer:coarse){#fm{left:12px;transform:none;bottom:auto;top:78px}#fm label{width:128px}}
+@media (pointer:coarse) and (max-height:460px){#fm{left:50%;transform:translateX(-50%);top:auto;bottom:10px}}

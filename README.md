@@ -10,7 +10,6 @@ An independent, browser-based 3D cycling explorer for the SVNIT Surat campus. No
 - Rotating minimap, discoverable places, day/evening, high/low graphics
 - Keyboard and touch controls
 - First-person handlebar view (C switches camera)
-- Music: an original garba beat, plus official Gujarati uploads through YouTube's embedded player
 
 ## Run
     python3 -m http.server 5173
@@ -28,3 +27,8 @@ Where mapped roads have small gaps, the router joins them.
 ## Licence and credits
 Code: MIT. Map data (`data/campus.json`): © OpenStreetMap contributors, ODbL — https://www.openstreetmap.org/copyright.
 Three.js (MIT) is loaded from jsDelivr.
+
+## Third-party pieces
+- Trees: [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Daniel Greenheck (MIT), in `vendor/ez-tree/`.
+- Textures: see `assets/CREDITS.txt`.
+- Radio: live streams run by their broadcasters, listed by [radio-browser.info](https://www.radio-browser.info). No radio music is stored in this project.

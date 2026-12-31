@@ -1,11 +1,4 @@
-// Two sources: an original garba-style loop made in the browser, and official
-// uploads played through YouTube's own embedded player. No songs are copied into this project.
-export const SONGS = [
-  ['STkJ41iKvlQ', 'Zankaar 4.0 — Geeta Rabari'], ['EgLkO8sXmtY', 'Koi Kejo Kana Na Kan Maa — Geeta Rabari'],
-  ['5nYoea1fdro', 'Tran Tran Vaar Taali Pade — Geeta Rabari'], ['ITw7Hjo_33A', 'Moj Karo Moj — Geeta Rabari'],
-  ['zYCiZidm_jY', 'Garbe Haal — Geeta Rabari'], ['rH9D6EErmWw', 'Jantar Vage — Kirtidan Gadhvi']
-];
-
+// An original garba-style loop made in the browser.
 let ctx, out, timer, step = 0, next = 0;
 const BPM = 116, TICK = 60 / BPM / 2;
 // Original 4-bar tune, written for this project (semitones above D4; null = rest).
@@ -42,28 +35,3 @@ export function beat(on) {
   next = ctx.currentTime + .05; schedule(); timer = setInterval(schedule, 80);
 }
 
-let player, loading, index = 0, fails = 0;
-function api() {
-  return loading ||= new Promise((ok, no) => {
-    if (window.YT?.Player) return ok();
-    window.onYouTubeIframeAPIReady = ok;
-    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { loading = null; no(); };
-    document.head.append(s);
-  });
-}
-export const preload = () => { api().catch(() => {}); }; // so the first tap on a song can start it at once
-export async function radio(i, onTitle) {
-  index = (i + SONGS.length) % SONGS.length; const [id, title] = SONGS[index]; onTitle(title);
-  try { await api(); } catch { return onTitle('YouTube is unreachable. Try the garba beat.'); }
-  if (player?.loadVideoById) return player.loadVideoById(id);
-  if (!player) player = new window.YT.Player('yt', {
-    width: 200, height: 200, videoId: id, playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
-    events: {
-      onReady: e => e.target.playVideo(),
-      onStateChange: e => { if (e.data === 0) radio(index + 1, onTitle); if (e.data === 1) fails = 0; },
-      onError: () => { if (++fails < SONGS.length) radio(index + 1, onTitle); else onTitle('These videos cannot play here. Try the garba beat.'); }
-    }
-  });
-}
-export function stopRadio() { player?.pauseVideo?.(); }
-export const current = () => index;

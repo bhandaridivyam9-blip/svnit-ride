@@ -4,7 +4,8 @@ import { People, LINES } from './js/people.js';
 import { buildGraph, findRoute, progress } from './js/nav.js';
 import { makeCockpit } from './js/cockpit.js';
 import { FORESTS, PITCHES, COURTS } from './js/landscape.js';
-import { beat, radio, stopRadio, current, preload } from './js/music.js';
+import { loadStations, stations, tune, toggle, step, onRadio, state as radioState } from './js/radio.js';
+import { makeForest } from './js/trees.js';
 
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -24,13 +25,16 @@ const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 24, 12), new THREE.Sha
   vertexShader: 'varying float h;varying vec3 dir;void main(){dir=normalize(position);h=dir.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform vec3 top,low;varying float h;varying vec3 dir;
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(12.9,78.2)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(12.9,78.2)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(12.9,78.2)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(12.9,78.2)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
-void main(){vec3 col=mix(low,top,clamp(h*2.2,0.,1.));vec2 p=dir.xz/(dir.y+.25)*2.2;float c=n(p)*.55+n(p*2.3)*.3+n(p*5.)*.15;col=mix(col,mix(low,vec3(1.),.75),smoothstep(.52,.78,c)*smoothstep(.02,.2,h)*.85);gl_FragColor=vec4(col,1.);
+float f(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+11.;a*=.5;}return v;}
+void main(){vec3 col=mix(low,top,pow(clamp(h*1.7,0.,1.),.65));vec2 p=dir.xz/(dir.y+.22)*1.7;float c=f(p+f(p*1.7)*.8);
+float cover=smoothstep(.48,.78,c)*smoothstep(0.,.16,h);vec3 cloud=mix(mix(low,vec3(.72,.75,.8),.5),vec3(1.05,1.03,1.),smoothstep(.5,.85,f(p+vec2(.12,.18))));col=mix(col,cloud,cover*.92);
+float s=max(dot(dir,normalize(vec3(-.45,.55,-.7))),0.);col+=vec3(1.,.85,.6)*(pow(s,900.)*3.+pow(s,12.)*.18);gl_FragColor=vec4(col,1.);
 #include <colorspace_fragment>
 }`
 }));
 scene.add(sky);
 const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
-sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .4;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -.0004; sun.shadow.normalBias = .4;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, far: 250 });
 scene.add(hemi, sun, sun.target);
 
@@ -40,13 +44,20 @@ const people = new People(scene, graph, touch ? 70 : 110, touch ? 10 : 18);
 
 const cockpit = makeCockpit();
 let evening = false, high = !touch, ratio = 1.25;
+const pmrem = new THREE.PMREMGenerator(renderer);
+let forest;
 function applyLight() {
   const L = evening
-    ? { top: 0x2b3566, low: 0xf2a26b, sun: 0xff9a55, si: 1.6, hs: 0x8f94c8, hg: 0x4a3c30, hi: 1.0, lamp: 0xffd68a }
-    : { top: 0x4f8ad8, low: 0xbcd6ee, sun: 0xffedc4, si: 3, hs: 0xdcefff, hg: 0x8a7048, hi: 1.55, lamp: 0xe8e6da };
+    ? { top: 0x2b3566, low: 0xf2a26b, sun: 0xff9a55, si: 1.6, hs: 0x8f94c8, hg: 0x4a3c30, hi: .7, lamp: 0xffd68a }
+    : { top: 0x4f8ad8, low: 0xbcd6ee, sun: 0xffedc4, si: 3.1, hs: 0xdcefff, hg: 0x8a7048, hi: 1.0, lamp: 0xe8e6da };
   skyColors.top.value.set(L.top); skyColors.low.value.set(L.low); scene.fog.color.set(L.low);
   sun.color.set(L.sun); sun.intensity = L.si; hemi.color.set(L.hs); hemi.groundColor.set(L.hg); hemi.intensity = L.hi;
   world.lampGlow.color.set(L.lamp);
+  // soft light from the sky itself on every surface
+  const dome = new THREE.Scene(), clone = sky.clone(); clone.scale.setScalar(.05); dome.add(clone);
+  dome.add(new THREE.Mesh(new THREE.SphereGeometry(40, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: L.hg, side: THREE.BackSide })));
+  scene.environment?.dispose(); scene.environment = pmrem.fromScene(dome).texture; scene.environmentIntensity = .55;
+  forest?.tint(evening ? '#c49a86' : '#ffffff');
   $('light').textContent = 'Time of day: ' + (evening ? 'Evening' : 'Day');
 }
 function applyQuality() {
@@ -56,6 +67,7 @@ function applyQuality() {
   $('quality').textContent = 'Graphics: ' + (high ? 'High' : 'Low');
 }
 applyLight(); applyQuality();
+forest = await makeForest(renderer, scene, scene.userData.trees, touch);
 
 // ---------- Player bicycle and rider ----------
 const bike = new THREE.Group(), lean = new THREE.Group(); bike.add(lean); scene.add(bike);
@@ -86,13 +98,17 @@ const crank = new THREE.Group(); crank.position.copy(bb); lean.add(crank);
 mesh(new THREE.TorusGeometry(.09, .012, 6, 20).rotateY(Math.PI / 2), steel, V(.05, 0, 0), crank);
 rod(V(.08, 0, 0), V(.08, -.16, 0), .012, steel, crank); rod(V(-.08, 0, 0), V(-.08, .16, 0), .012, steel, crank);
 const hip = s => V(s * .12, 1.04, -.22), shoulder = s => V(s * .2, 1.47, .05);
-const torso = mesh(new THREE.CapsuleGeometry(.17, .38, 4, 10), shirt, V(0, 1.29, -.09)); torso.rotation.x = .48; torso.scale.set(1.15, 1, .8);
-const pack = mesh(new THREE.BoxGeometry(.28, .36, .15), std('#33363b'), V(0, 1.36, -.27)); pack.rotation.x = .48;
-mesh(new THREE.SphereGeometry(.14, 16, 12), skin, V(0, 1.72, .12));
-mesh(new THREE.SphereGeometry(.155, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hair, V(0, 1.75, .11)).rotation.x = -.3;
+// Adult proportions: a tapered back, neck, smaller head and short-sleeved shirt.
+const lathe = pts => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 16);
+const torso = mesh(lathe([[.001, -.29], [.125, -.28], [.12, -.12], [.155, .12], [.185, .23], [.15, .3], [.055, .34], [.001, .35]]), shirt, V(0, 1.29, -.09)); torso.rotation.x = .48; torso.scale.z = .66;
+const pack = mesh(new THREE.CapsuleGeometry(.085, .15, 4, 10), std('#33363b'), V(0, 1.37, -.23)); pack.rotation.x = .48; pack.scale.set(1.45, 1, .7);
+rod(V(0, 1.55, .06), V(0, 1.66, .11), .047, skin);
+mesh(new THREE.SphereGeometry(.105, 18, 14), skin, V(0, 1.73, .12)).scale.set(.95, 1.18, 1);
+const cap = mesh(new THREE.SphereGeometry(.116, 18, 10, 0, Math.PI * 2, 0, Math.PI * .56), hair, V(0, 1.748, .112)); cap.scale.set(.97, 1.16, 1.03); cap.rotation.x = -.42;
 for (const s of [-1, 1]) {
-  const elbow = V(s * .25, 1.24, .2), hand = V(s * .24, 1.07, .34);
-  rod(shoulder(s), elbow, .055, shirt); rod(elbow, hand, .038, skin);
+  const elbow = V(s * .245, 1.25, .2), hand = V(s * .24, 1.07, .34), mid = shoulder(s).lerp(elbow, .7);
+  rod(shoulder(s), mid, .052, shirt); rod(mid, elbow, .034, skin); rod(elbow, hand, .028, skin);
+  mesh(new THREE.SphereGeometry(.036, 10, 8), skin, hand);
 }
 const legs = [-1, 1].map(s => ({ s, thigh: rod(hip(s), bb, .07, jeans), shin: rod(bb, rear, .052, jeans), shoe: mesh(new THREE.BoxGeometry(.09, .06, .2), std('#e8e8e8'), bb) }));
 let crankAngle = 0;
@@ -204,23 +220,13 @@ $('mini').onclick = () => open('fullmap'); $('endRoute').onclick = endRoute; $('
 const cameraModes = [{ d: 0, h: 1.62, n: 'Rider view' }, { d: 4.6, h: 2.5, n: 'Chase camera' }, { d: 8.5, h: 4.6, n: 'Wide camera' }, { d: 1, h: 42, n: 'Top view' }];
 function nextCamera() { state.mode = (state.mode + 1) % cameraModes.length; state.yaw = state.pitch = 0; toast(cameraModes[state.mode].n); }
 $('camBtn').onclick = nextCamera;
-let source = null;
-const showSong = t => $('song').textContent = t;
-function stopMusic() { beat(false); stopRadio(); source = null; if ($('radio').classList.contains('mini')) $('radio').classList.replace('mini', 'hidden'); showSong('Music off'); }
-function playSongs(i) { beat(false); source = 'yt'; radio(i, showSong); }
-$('ytBtn').onclick = () => playSongs(current()); $('nextSong').onclick = () => playSongs(current() + 1); $('prevSong').onclick = () => playSongs(current() - 1);
-const playBeat = () => { stopRadio(); source = 'beat'; beat(true); showSong('Garba beat (original, made for this ride)'); };
-$('beatBtn').onclick = playBeat;
-document.addEventListener('visibilitychange', () => { if (source === 'beat') beat(!document.hidden); });
-$('stopMusic').onclick = stopMusic;
-function toggleRadio() {
-  const panel = $('radio'), open = !panel.classList.contains('hidden') && !panel.classList.contains('mini');
-  if (open) panel.classList.add(source === 'yt' ? 'mini' : 'hidden'); // a YouTube song plays on, in a small visible player
-  else panel.classList.remove('hidden', 'mini');
-}
-// A click on the video must not leave the keyboard stuck inside it.
-window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.tagName === 'IFRAME') { document.activeElement.blur(); window.focus(); } }, 300));
-$('musicBtn').onclick = e => { toggleRadio(); e.currentTarget.blur(); };
+// ---------- FM radio ----------
+const stationList = () => { $('station').innerHTML = ''; stations.forEach((s, i) => $('station').add(new Option(s.name, i))); $('station').value = radioState().index; };
+onRadio(({ index, name, status, on }) => { $('fmName').textContent = name; $('fmStatus').textContent = `${index + 1}/${stations.length} · ${status}`; $('station').value = index; $('fmPlay').classList.toggle('playing', on); });
+stationList();
+const stationsReady = loadStations().then(n => { stationList(); return n; });
+$('fmPrev').onclick = () => step(-1); $('fmNext').onclick = () => step(1); $('fmPlay').onclick = () => toggle();
+$('station').onchange = e => { tune(+e.target.value); e.target.blur(); };
 $('reset').onclick = () => { reset(); endRoute(); open(null); };
 $('light').onclick = () => { evening = !evening; applyLight(); };
 $('quality').onclick = () => { high = !high; applyQuality(); };
@@ -231,7 +237,8 @@ $('chat').onclick = chat;
 const colors = ['#e4483b', '#2f80ed', '#27ae60', '#f2b705', '#8e44ad'];
 colors.forEach((c, i) => { const b = document.createElement('button'); b.style.background = c; b.ariaLabel = 'Cycle colour ' + (i + 1); if (!i) b.className = 'on'; b.onclick = () => { paint.color.set(c); $('colors').querySelectorAll('button').forEach(o => o.className = ''); b.className = 'on'; }; $('colors').append(b); });
 $('go').disabled = false; $('go').textContent = 'Start riding →';
-$('go').onclick = () => { $('start').hidden = true; $('hud').hidden = false; state.playing = true; $('go').blur(); playBeat(); preload(); toast(touch ? 'Push the stick up to pedal. Tap 🔍 to pick a destination.' : 'Hold W to pedal. Tap 🔍 to pick a destination.'); };
+$('go').onclick = () => { $('start').hidden = true; $('hud').hidden = false; state.playing = true; $('go').blur(); tune(stations.length > 1 ? 1 : 0); // a tap must start audio, so play at once
+  toast(touch ? 'Push the stick up to pedal. Tap the search button to pick a place.' : 'Hold W to pedal. Press [ or ] to change the radio station.'); };
 
 // ---------- Input ----------
 const keys = new Set(), stick = { x: 0, y: 0 };
@@ -241,7 +248,7 @@ addEventListener('keydown', e => {
   if (!state.playing || state.paused) return;
   if (codes[e.code]) { e.preventDefault(); keys.add(codes[e.code]); }
   if (e.repeat) return;
-  if (e.code === 'KeyN') toggleRadio(); if (e.code === 'KeyB') ring(); if (e.code === 'KeyC') nextCamera(); if (e.code === 'KeyE') chat();
+  if (e.code === 'KeyN') toggle(); if (e.code === 'BracketRight') step(1); if (e.code === 'BracketLeft') step(-1); if (e.code === 'KeyB') ring(); if (e.code === 'KeyC') nextCamera(); if (e.code === 'KeyE') chat();
   if (e.code === 'KeyM') open('fullmap'); if (e.code === 'Slash') { e.preventDefault(); open('search'); }
 });
 addEventListener('keyup', e => keys.delete(codes[e.code]));
@@ -413,6 +420,7 @@ function frame(now) {
     updateRoute(dt);
   }
   updateCamera(dt);
+  forest.update(state.playing ? state.x : 0, state.playing ? state.z : -480);
   sky.position.copy(camera.position);
   const cx = state.playing ? state.x : 0, cz = state.playing ? state.z : -200;
   sun.position.set(cx - 50, evening ? 40 : 90, cz + 35); sun.target.position.set(cx, 0, cz);
@@ -438,4 +446,4 @@ function frame(now) {
   }
 }
 reset(); requestAnimationFrame(frame);
-window.__ride = {scene,camera, ride, updateRoute, endRoute, reset, state, keys, places, graph, setRoute, findRoute, get route() { return route; }, renderer };
+window.__ride = { forest, stations, scene, camera, ride, updateRoute, endRoute, reset, state, keys, places, graph, setRoute, findRoute, get route() { return route; }, renderer };

@@ -23,17 +23,14 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
     }
   }
   // ---- Sandy shoulders scattered with dry leaves; campus roads have no painted kerbs ----
-  const dirt = document.createElement('canvas'); dirt.width = dirt.height = 256;
-  const d = dirt.getContext('2d'); d.fillStyle = '#b08d68'; d.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) { d.fillStyle = pick(['#c4a37c', '#9a7450', '#8a5f3a', '#b9996f', '#a07a46', '#7d8a45']); d.fillRect(rand() * 256, rand() * 256, 1 + rand() * 4, 1 + rand() * 3); }
-  const dirtTex = new THREE.CanvasTexture(dirt); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.colorSpace = THREE.SRGBColorSpace;
+  const photo = (file, srgb) => { const t = new THREE.TextureLoader().load('./assets/' + file); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const soil = new Soup();
   for (const s of segs) {
     const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); if (len < .1) continue;
     const nx = -(s.b[1] - s.a[1]) / len, nz = (s.b[0] - s.a[0]) / len, half = s.w / 2 + (s.w >= 5 ? 3.6 : 1.4);
     soil.quad([s.a[0] - nx * half, .012, s.a[1] - nz * half], [s.a[0] + nx * half, .012, s.a[1] + nz * half], [s.b[0] + nx * half, .012, s.b[1] + nz * half], [s.b[0] - nx * half, .012, s.b[1] - nz * half], half / 2.5, len / 5);
   }
-  scene.add(soil.mesh(std({ map: dirtTex })));
+  scene.add(soil.mesh(std({ map: photo('dirt.jpg', true), normalMap: photo('dirt_normal.jpg'), color: new THREE.Color(2.3, 2.2, 1.9) })));
 
   // ---- Instancing in 200 m tiles so off-screen tiles are skipped ----
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), C = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0);
@@ -88,7 +85,8 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
   const trunk = merge([limb([0, 0, 0], [0, 1.1, 0], .3, .27, RED), limb([0, 1.1, 0], [0, 1.5, 0], .275, .26, WHITE), limb([0, 1.5, 0], [.15, 3.4, 0], .25, .2, BARK),
     limb([.15, 3.4, 0], [1.6, 7, .5], .17, .07, BARK), limb([.15, 3.4, 0], [-1.3, 7.2, -.6], .16, .07, BARK), limb([.1, 3, 0], [.2, 6.8, 1.3], .12, .05, BARK)]);
   const trees = [], flowering = [], ashoka = [], palms = [], fans = [], bushes = [], lamps = [], cycles = [], bins = [];
-  const tree = (x, z, s = .8 + rand() * .45) => (rand() < .06 ? flowering : trees).push({ x, z, s, a: rand() * 6 });
+  const real = scene.userData.trees = [];
+  const tree = (x, z, s = .85 + rand() * .35) => { const k = rand(); real.push({ x, z, s, a: rand() * 6, kind: k < .05 ? 3 : k < .47 ? 0 : k < .78 ? 1 : 2 }); };
   along(6.5, 3, (s, t, len, u, P) => {
     if (s.w < 4) return;
     for (const side of [-1, 1]) if (rand() < .85) { const [x, z] = P(side, s.w / 2 + 2.3 + rand() * 1.2, t + rand() * 2); if (!blocked(x, z, 1.5)) tree(x, z); }
@@ -125,15 +123,8 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
       if (inPoly(jx, jz, poly) && inPoly(jx, jz, data.boundary) && !blocked(jx, jz, 4)) woods.push({ x: jx, z: jz, s: .8 + rand() * .6, a: rand() * 6 });
     }
   }
-  inst(merge([[cyl(.16, .24, 4), '#4d3b2c', 0, 2, 0], [new THREE.IcosahedronGeometry(3.2, 0), '#2c5520', 0, 6, 0], [new THREE.IcosahedronGeometry(2.4, 0), '#3b6c27', 2.1, 5.2, .9], [new THREE.IcosahedronGeometry(2.3, 0), '#234819', -1.8, 5, -1.4]]), painted, woods, { shadow: false, tint: ['#ffffff', '#cfe8ae', '#a9c99a', '#eaf2c0'] });
-  const greenTex = leaves(GREENS), flowerTex = leaves(GREENS, ['#e2532c', '#f07a2e', '#e8c22c']);
-  inst(trunk, painted, trees.concat(flowering));
-  for (const [list, tex] of [[trees, greenTex], [flowering, flowerTex]]) {
-    const before = scene.children.length;
-    inst(crown, foliage(tex), list, { shadow: !lite, tint: ['#ffffff', '#d5ecb8', '#b9d8a0', '#f1ffd0'] });
-    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: .45 }); // dappled shade
-    for (const m of scene.children.slice(before)) m.customDepthMaterial = depth;
-  }
+  for (const w of woods) real.push({ ...w, kind: w.a < 3.6 ? 0 : 1 });
+  const greenTex = leaves(GREENS);
   inst(merge([limb([0, 0, 0], [0, 1, 0], .18, .17, RED), limb([0, 1, 0], [0, 1.3, 0], .175, .165, WHITE), limb([0, 1.3, 0], [0, 3, 0], .12, .1, BARK),
     [new THREE.ConeGeometry(1.15, 4.6, 8), '#2f6a26', 0, 4.4, 0], [new THREE.ConeGeometry(.85, 3.6, 8), '#3d7d2e', 0, 6.2, 0]]), painted, ashoka, { shadow: !lite });
   // Royal palms.
@@ -149,7 +140,13 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
     fan.push([blade, i > 17 ? '#8a7350' : i % 2 ? '#6f8f4a' : '#86a356', dir.x * 1.7, 11.8 + dir.y * 1.7, dir.z * 1.7]);
   }
   inst(merge(fan), painted, fans, { shadow: !lite });
-  inst(merge([[new THREE.IcosahedronGeometry(.75, 0), '#3f7524', 0, .5, 0], [new THREE.IcosahedronGeometry(.55, 0), '#578f2e', .55, .4, .25], [new THREE.IcosahedronGeometry(.5, 0), '#2f5e1b', -.45, .35, -.3]]), painted, bushes, { shadow: false });
+  { // shrubs: clumps of leaf cards
+    const cards = [], uvs = [];
+    for (let i = 0; i < 6; i++) { const c = new THREE.PlaneGeometry(1.5, 1.3).toNonIndexed().rotateY(i * 1.05).translate(Math.sin(i * 2.4) * .4, .55, Math.cos(i * 2.4) * .4); cards.push(...c.attributes.position.array); uvs.push(...c.attributes.uv.array); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cards, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(cards.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+    inst(g, foliage(greenTex), bushes, { shadow: false, tint: ['#ffffff', '#cfe0b0', '#b4cc98'] });
+  }
   inst(merge([[cyl(.07, .11, 7), '#a9adaa', 0, 3.5, 0], [box(.07, .07, 1.5), '#a9adaa', 0, 6.95, .75], [box(.45, .4, .45), '#9b9b93', 0, .2, 0]]), painted, lamps, { shadow: false });
   inst(merge([[box(.28, .12, .55), '#ffffff', 0, 6.88, 1.6]]), lampGlow, lamps, { shadow: false });
   inst(merge([[cyl(.34, .28, .9, 10), '#2450b8', 0, .45, 0], [cyl(.37, .37, .08, 10), '#1c3f93', 0, .94, 0]]), painted, bins, { shadow: false });
@@ -166,7 +163,7 @@ export function addScenery(scene, data, buildings, { Soup, rand, lite, lampGlow,
       for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .15 + (i % 5) * .22; roots.push(limb([Math.cos(a) * r * 1.5, 0, Math.sin(a) * r * 1.5], [Math.cos(a) * r, 5 + (i % 3), Math.sin(a) * r], .11, .07, i % 3 ? '#8d7f6c' : '#776a58')); }
       for (let i = 0; i < 24; i++) { const a = i * 1.9, r = 2 + (i % 4); roots.push(limb([Math.cos(a) * r, 2.5 + (i % 3), Math.sin(a) * r], [Math.cos(a) * r, 7.5, Math.sin(a) * r], .02, .02, '#8d7f6c')); }
       inst(merge(roots), painted, [at]);
-      inst(crown, foliage(greenTex), [{ ...at, s: 1.6, y: -3 }, { x: at.x + 3, z: at.z + 2, s: 1.2, y: -1 }], { shadow: !lite });
+      real.push({ ...at, s: 1.5, a: 1, kind: 1 });
     }
   }
 

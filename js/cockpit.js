@@ -7,7 +7,7 @@ export function makeCockpit() {
   const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); sun.position.set(-1, 2, 1); scene.add(sun);
   const root = new THREE.Group(), bars = new THREE.Group(); scene.add(root); root.add(bars);
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .55, ...o });
-  const black = mat('#17181a'), metal = mat('#c9d0d4', { metalness: .8, roughness: .3 }), glove = mat('#8d857a', { roughness: .9 }),
+  const black = mat('#17181a'), metal = mat('#c9d0d4', { metalness: .8, roughness: .3 }), skin = mat('#b97f5a', { roughness: .62 }),
     sleeve = mat('#27508f', { roughness: .85 }), cuff = mat('#1c1d20'), brass = mat('#e0ad2b', { metalness: .85, roughness: .25 }), frame = mat('#e4483b', { metalness: .3, roughness: .35 });
   const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
   const add = (geo, m, p, parent = bars) => { const q = new THREE.Mesh(geo, m); q.position.copy(p); parent.add(q); return q; };
@@ -22,13 +22,19 @@ export function makeCockpit() {
   for (const s of [-1, 1]) {
     tube(V(s * .2, 0, 0), V(s * .34, -.006, .035), .019, .019, black);
     tube(V(s * .19, -.01, -.03), V(s * .31, -.035, -.055), .008, .006, black); // brake lever
-    // glove: palm, thumb and curled fingers
-    const palm = ball(V(s * .265, .018, .035), .04, glove); palm.scale.set(1.15, .72, 1.15);
-    for (let i = 0; i < 4; i++) { const x = s * (.228 + i * .024); tube(V(x, .032, .022), V(x, .02, -.022), .0125, .0115, glove); tube(V(x, .02, -.022), V(x, -.018, -.022), .0115, .01, glove); }
-    tube(V(s * .235, .008, .055), V(s * .212, -.012, .008), .016, .012, glove);
-    const wrist = V(s * .285, .02, .085), elbow = V(s * .42, -.055, .4);
-    tube(wrist, V(s * .305, .008, .13), .034, .038, cuff);
-    tube(V(s * .305, .008, .13), elbow, .039, .062, sleeve);
+    // bare hand: palm, three-part fingers wrapped round the grip, thumb underneath, wrist and forearm
+    const soft = (a, b, r) => { const d = b.clone().sub(a), q = add(new THREE.CapsuleGeometry(r, d.length(), 4, 10), skin, a.clone().addScaledVector(d, .5)); q.quaternion.setFromUnitVectors(UP, d.normalize()); };
+    for (let i = 0; i < 4; i++) {
+      const x = s * (.232 + i * .021), r = .0105 - (i === 3 ? .0016 : 0);
+      soft(V(x, .03, .05), V(x, .033, .006), r * 1.08); soft(V(x, .033, .006), V(x, .012, -.024), r); soft(V(x, .012, -.024), V(x, -.018, -.016), r * .88);
+      soft(V(x, .03, .05), V(s * (.262 + i * .011), .022, .09), .0135);
+    }
+    soft(V(s * .262, .012, .08), V(s * .225, -.004, .052), .015); soft(V(s * .225, -.004, .052), V(s * .208, -.014, .016), .0115);
+    const elbow = V(s * .42, -.055, .4);
+    tube(V(s * .276, .022, .082), V(s * .315, .002, .165), .026, .03, skin);
+    tube(V(s * .315, .002, .165), V(s * .322, -.002, .18), .034, .037, cuff);
+    tube(V(s * .322, -.002, .18), elbow, .036, .058, sleeve);
+    tube(V(s * .19, -.01, -.03), V(s * .05, -.07, -.075), .0032, .0032, black); tube(V(s * .05, -.07, -.075), V(s * .02, -.26, -.05), .0032, .0032, black); // brake cable
   }
   // bell
   add(new THREE.SphereGeometry(.028, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass, V(-.135, .022, 0));
